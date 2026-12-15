@@ -98,7 +98,12 @@ jobs:
           BASE="https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/$ASSET_REF/assets"
           KENNEY_REF="3694c6879e487c108f55677be7dd2ca75b07cc3b"
           KENNEY_BASE="https://raw.githubusercontent.com/shorepine/kenney/$KENNEY_REF/3d"
-          mkdir -p assets/environment/{space/Models/Textures,space-station/Models/Textures,city-industrial/Models/Textures,city-commercial/Models/Textures,quaternius,tevy}
+          mkdir -p assets/environment/{Textures,space/Models/Textures,space-station/Models/Textures,city-industrial/Models/Textures,city-commercial/Models/Textures,quaternius,tevy}
+          # Tevy GLBs reference a shared atlas at ../../Textures/colormap.png.
+          # The GLTFDocument loader resolves that URI from each model folder,
+          # which maps to this shared environment-level Textures directory.
+          curl --fail --location --retry 3 "https://tevy.dev/models/Textures/colormap.png" -o assets/environment/Textures/colormap.png
+          test -s assets/environment/Textures/colormap.png
           # Kenney Space Kit models and their relative texture atlas.
           curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largea.glb" -o assets/environment/space/Models/sci-fi-hangar-large-a.glb
           curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largeb.glb" -o assets/environment/space/Models/sci-fi-hangar-large-b.glb
