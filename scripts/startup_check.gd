@@ -440,22 +440,25 @@ func _spawn_hud() -> void:
 func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: bool = false) -> Node3D:
 	var holder: Node3D
 	if with_collision:
-		var body := StaticBody3D.new()
-		holder = body
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = dimensions
-		collision.shape = shape
-		body.add_child(collision)
+		holder = StaticBody3D.new()
 	else:
 		holder = Node3D.new()
 	holder.position = pos
+	# Keep the visual mesh at child index 0 for every box, regardless of
+	# whether the object also has a physics collider. Several callers style
+	# this mesh after creation using get_child(0).
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = dimensions
 	mesh.mesh = box
 	mesh.material_override = _material(color, 0.68, 0.18)
 	holder.add_child(mesh)
+	if with_collision:
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = dimensions
+		collision.shape = shape
+		holder.add_child(collision)
 	add_child(holder)
 	return holder
 
