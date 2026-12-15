@@ -660,8 +660,8 @@ func _create_rock_ground_blend(x: float, z: float, dimensions: Vector3) -> void:
 		for segment in range(segments):
 			var a0 := TAU * float(segment) / float(segments)
 			var a1 := TAU * float(segment + 1) / float(segments)
-			var inner_r := rings[ring_index]
-			var outer_r := rings[ring_index + 1]
+			var inner_r: float = float(rings[ring_index])
+			var outer_r: float = float(rings[ring_index + 1])
 			var points := [
 				Vector2(cos(a0) * dimensions.x * inner_r, sin(a0) * dimensions.z * inner_r),
 				Vector2(cos(a1) * dimensions.x * inner_r, sin(a1) * dimensions.z * inner_r),
