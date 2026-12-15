@@ -1065,10 +1065,8 @@ func _create_ruined_fan(position: Vector3, index: int) -> void:
 	hub.material_override = _material(METAL, 0.55, 0.6)
 	rotor.add_child(hub)
 	for blade_index in range(4):
-		var blade := _add_box(Vector3.ZERO, Vector3(0.16, 0.08, 1.35), Color(0.19, 0.21, 0.20), false)
-		blade.position = Vector3(sin(float(blade_index) * PI * 0.5) * 0.55, 0.0, cos(float(blade_index) * PI * 0.5) * 0.55)
+		var blade := _create_local_box(rotor, Vector3(0.16, 0.08, 1.35), Vector3(sin(float(blade_index) * PI * 0.5) * 0.55, 0.0, cos(float(blade_index) * PI * 0.5) * 0.55), Color(0.19, 0.21, 0.20))
 		blade.rotation.y = float(blade_index) * PI * 0.5
-		rotor.add_child(blade)
 	animated_fans.append(rotor)
 
 
@@ -1210,11 +1208,20 @@ func _create_bird_flocks() -> void:
 			body.scale = Vector3(1.0, 0.65, 1.8)
 			body.material_override = _material(Color(0.055, 0.075, 0.09), 0.9, 0.0)
 			bird.add_child(body)
-			var left_wing := _add_box(Vector3(-0.28, 0.0, 0.0), Vector3(0.62, 0.045, 0.20), Color(0.06, 0.08, 0.09), false)
-			var right_wing := _add_box(Vector3(0.28, 0.0, 0.0), Vector3(0.62, 0.045, 0.20), Color(0.06, 0.08, 0.09), false)
-			bird.add_child(left_wing)
-			bird.add_child(right_wing)
+			var left_wing := _create_local_box(bird, Vector3(0.62, 0.045, 0.20), Vector3(-0.28, 0.0, 0.0), Color(0.06, 0.08, 0.09))
+			var right_wing := _create_local_box(bird, Vector3(0.62, 0.045, 0.20), Vector3(0.28, 0.0, 0.0), Color(0.06, 0.08, 0.09))
 			wing_pairs.append([left_wing, right_wing])
 		add_child(flock)
 		bird_groups.append(flock)
 		bird_wings.append(wing_pairs)
+
+
+func _create_local_box(parent: Node3D, dimensions: Vector3, local_position: Vector3, color: Color) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	mesh_instance.position = local_position
+	mesh_instance.material_override = _material(color, 0.62, 0.15)
+	parent.add_child(mesh_instance)
+	return mesh_instance
