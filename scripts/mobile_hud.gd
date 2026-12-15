@@ -4,6 +4,7 @@ var player: CharacterBody3D
 var joystick_touch := -1
 var look_touch := -1
 var joystick_value := Vector2.ZERO
+var look_last := Vector2.ZERO
 var jump_button := Rect2()
 var sprint_button := Rect2()
 var joystick_radius := 68.0
