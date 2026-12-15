@@ -1379,34 +1379,6 @@ func _place_imported_environment_model(path: String, position: Vector3, target_w
 	add_child(holder)
 	return holder
 
-func _create_major_sci_fi_complex() -> void:
-	var hangar_y := _terrain_height(30.0, -30.0)
-	# Main imported sci-fi hangar. Its separate double-door and gate assets
-	# create a clear, recognisable entrance without relying on primitive boxes.
-	var main_hangar := _place_imported_environment_model("res://assets/environment/tevy/sci-fi-hangar-bay.glb", Vector3(30.0, hangar_y, -30.0), 52.0, deg_to_rad(180.0), false)
-	if main_hangar != null:
-		_open_hangar_blast_door(main_hangar)
-		_create_hangar_collision_shell(hangar_y)
-	var outer_gate_y := _terrain_height(30.0, -86.0)
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
-	var main_door := _place_imported_environment_model("res://assets/environment/space-station/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 9.0, deg_to_rad(180.0), false)
-	if main_door != null:
-		var door_tween := get_tree().create_tween()
-		door_tween.tween_property(main_door, "position:y", main_door.position.y + 5.5, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	# Multiple imported hangars form a believable airfield and smaller facilities.
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-large-b.glb", Vector3(100.0, _terrain_height(100.0, 40.0), 40.0), 40.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-a.glb", Vector3(-70.0, _terrain_height(-70.0, 112.0), 112.0), 34.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-b.glb", Vector3(145.0, _terrain_height(145.0, -110.0), -110.0), 34.0, deg_to_rad(-90.0), false)
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-small-a.glb", Vector3(-190.0, _terrain_height(-190.0, 0.0), 0.0), 22.0, deg_to_rad(20.0), false)
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-glass.glb", Vector3(165.0, _terrain_height(165.0, 75.0), 75.0), 34.0, deg_to_rad(18.0), false)
-	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-launch-tower.glb", Vector3(-160.0, _terrain_height(-160.0, 145.0), 145.0), 58.0, deg_to_rad(24.0), true)
-	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-reactor-room.glb", Vector3(80.0, _terrain_height(80.0, 155.0), 155.0), 24.0, deg_to_rad(-12.0), true)
-	# Imported city towers replace the old box-built skyline.
-	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
-	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
-	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
-
-
 func _open_hangar_blast_door(root: Node3D) -> void:
 	for child in root.get_children():
 		if child is Node3D:
@@ -1451,6 +1423,34 @@ func _create_hangar_collision_shell(ground_y: float) -> void:
 		collision.position = piece_positions[i]
 		shell.add_child(collision)
 	add_child(shell)
+
+
+func _create_major_sci_fi_complex() -> void:
+	var hangar_y := _terrain_height(30.0, -30.0)
+	# Main imported sci-fi hangar. Its separate double-door and gate assets
+	# create a clear, recognisable entrance without relying on primitive boxes.
+	var main_hangar := _place_imported_environment_model("res://assets/environment/tevy/sci-fi-hangar-bay.glb", Vector3(30.0, hangar_y, -30.0), 52.0, deg_to_rad(180.0), false)
+	if main_hangar != null:
+		_open_hangar_blast_door(main_hangar)
+		_create_hangar_collision_shell(hangar_y)
+	var outer_gate_y := _terrain_height(30.0, -86.0)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
+	var main_door := _place_imported_environment_model("res://assets/environment/space-station/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 9.0, deg_to_rad(180.0), false)
+	if main_door != null:
+		var door_tween := get_tree().create_tween()
+		door_tween.tween_property(main_door, "position:y", main_door.position.y + 5.5, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	# Multiple imported hangars form a believable airfield and smaller facilities.
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-large-b.glb", Vector3(100.0, _terrain_height(100.0, 40.0), 40.0), 40.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-a.glb", Vector3(-70.0, _terrain_height(-70.0, 112.0), 112.0), 34.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-b.glb", Vector3(145.0, _terrain_height(145.0, -110.0), -110.0), 34.0, deg_to_rad(-90.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-small-a.glb", Vector3(-190.0, _terrain_height(-190.0, 0.0), 0.0), 22.0, deg_to_rad(20.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-glass.glb", Vector3(165.0, _terrain_height(165.0, 75.0), 75.0), 34.0, deg_to_rad(18.0), false)
+	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-launch-tower.glb", Vector3(-160.0, _terrain_height(-160.0, 145.0), 145.0), 58.0, deg_to_rad(24.0), true)
+	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-reactor-room.glb", Vector3(80.0, _terrain_height(80.0, 155.0), 155.0), 24.0, deg_to_rad(-12.0), true)
+	# Imported city towers replace the old box-built skyline.
+	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
+	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
+	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
 
 
 func _create_imported_environment_assets() -> void:
