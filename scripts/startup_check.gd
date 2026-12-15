@@ -159,7 +159,7 @@ func _create_explorable_building(origin: Vector3) -> void:
 	var width := 18.0
 	var depth := 14.0
 	var wall_height := 8.0
-	var wall_y := ground_y + wall_height * 0.5
+	var wall_y := wall_height * 0.5
 
 	# Foundation and a continuous interior floor.
 	_add_box(center + Vector3(0, 0.16, 0), Vector3(width + 1.2, 0.32, depth + 1.2), DARK_METAL, true)
