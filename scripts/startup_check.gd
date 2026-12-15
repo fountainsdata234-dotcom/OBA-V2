@@ -32,6 +32,8 @@ var bird_clock := 0.0
 var shield_meshes: Array[MeshInstance3D] = []
 var shield_materials: Array[StandardMaterial3D] = []
 var animated_fans: Array[Node3D] = []
+var flying_asset_nodes: Array[Node3D] = []
+var flying_asset_origins: Array[Vector3] = []
 
 func _ready() -> void:
 	rng.seed = 240517
@@ -43,6 +45,7 @@ func _ready() -> void:
 	_scatter_world_details()
 	_create_patrol_drones()
 	_create_small_settlements()
+	_create_imported_environment_assets()
 	_create_ruined_machinery()
 	_create_shield_fields()
 	_create_grass_fields()
@@ -79,6 +82,11 @@ func _process(delta: float) -> void:
 		material.emission_energy_multiplier = 0.55 + pulse * 0.55
 	for fan in animated_fans:
 		fan.rotation.y += delta * 1.8
+	for i in range(flying_asset_nodes.size()):
+		var craft := flying_asset_nodes[i]
+		var origin := flying_asset_origins[i]
+		craft.position.y = origin.y + sin(drone_clock * 1.1 + float(i)) * 1.15
+		craft.rotation.y += delta * 0.035
 	for i in range(patrol_drones.size()):
 		var drone: Node3D = patrol_drones[i]
 		var center: Vector3 = patrol_centers[i]
@@ -1225,3 +1233,76 @@ func _create_local_box(parent: Node3D, dimensions: Vector3, local_position: Vect
 	mesh_instance.material_override = _material(color, 0.62, 0.15)
 	parent.add_child(mesh_instance)
 	return mesh_instance
+
+
+func _load_environment_model(path: String) -> Node3D:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_warning("Could not open environment model: " + path)
+		return null
+	var bytes := file.get_buffer(file.get_length())
+	file.close()
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var import_error := document.append_from_buffer(bytes, "", state)
+	if import_error != OK:
+		push_warning("Could not import environment GLB %s: %s" % [path, error_string(import_error)])
+		return null
+	var imported_scene := document.generate_scene(state)
+	if imported_scene == null:
+		push_warning("Environment GLB generated no scene: " + path)
+	return imported_scene
+
+
+func _place_imported_environment_model(path: String, position: Vector3, scale: float, yaw: float, collider_size: Vector3 = Vector3.ZERO) -> Node3D:
+	var model := _load_environment_model(path)
+	if model == null:
+		return null
+	var holder := StaticBody3D.new() if collider_size != Vector3.ZERO else Node3D.new()
+	holder.name = "ImportedEnvironmentAsset"
+	holder.position = position
+	holder.rotation.y = yaw
+	holder.scale = Vector3.ONE
+	model.scale = Vector3.ONE * scale
+	holder.add_child(model)
+	if collider_size != Vector3.ZERO:
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = collider_size
+		collision.shape = shape
+		collision.position.y = collider_size.y * 0.5
+		holder.add_child(collision)
+	add_child(holder)
+	return holder
+
+
+func _create_imported_environment_assets() -> void:
+	# These CC0 GLBs are downloaded into the project before the Android export.
+	# They are bundled inside the APK, so the finished game uses them offline.
+	var building_a := "res://assets/environment/industrial-building-a.glb"
+	var building_b := "res://assets/environment/industrial-building-b.glb"
+	var building_c := "res://assets/environment/industrial-building-c.glb"
+	var generator := "res://assets/environment/sci-fi-generator.glb"
+	var generator_large := "res://assets/environment/sci-fi-generator-large.glb"
+	var rover := "res://assets/environment/sci-fi-rover.glb"
+	var scout_ship := "res://assets/environment/sci-fi-scout-ship.glb"
+	var eye_drone := "res://assets/environment/sci-fi-eye-drone.glb"
+
+	_place_imported_environment_model(building_a, Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 1.55, deg_to_rad(18.0), Vector3(18.0, 14.0, 18.0))
+	_place_imported_environment_model(building_b, Vector3(138.0, _terrain_height(138.0, 132.0), 132.0), 1.65, deg_to_rad(-24.0), Vector3(19.0, 15.0, 19.0))
+	_place_imported_environment_model(building_c, Vector3(166.0, _terrain_height(166.0, -96.0), -96.0), 1.5, deg_to_rad(90.0), Vector3(17.0, 13.0, 17.0))
+
+	_place_imported_environment_model(generator, Vector3(136.0, _terrain_height(136.0, 30.0) + 0.1, 30.0), 2.2, deg_to_rad(32.0), Vector3(4.5, 3.5, 4.5))
+	_place_imported_environment_model(generator_large, Vector3(-138.0, _terrain_height(-138.0, 20.0) + 0.1, 20.0), 2.5, deg_to_rad(-18.0), Vector3(5.0, 4.0, 5.0))
+	_place_imported_environment_model(rover, Vector3(92.0, _terrain_height(92.0, 112.0) + 0.12, 112.0), 1.6, deg_to_rad(135.0), Vector3(3.8, 2.0, 5.5))
+
+	var ship := _place_imported_environment_model(scout_ship, Vector3(74.0, 34.0, 112.0), 2.0, deg_to_rad(210.0))
+	if ship != null:
+		flying_asset_nodes.append(ship)
+		flying_asset_origins.append(ship.position)
+	var drone := _place_imported_environment_model(eye_drone, Vector3(-24.0, 27.0, 92.0), 1.15, deg_to_rad(40.0))
+	if drone != null:
+		flying_asset_nodes.append(drone)
+		flying_asset_origins.append(drone.position)
