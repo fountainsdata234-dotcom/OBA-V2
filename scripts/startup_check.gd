@@ -97,10 +97,26 @@ func _create_open_terrain() -> void:
 	terrain.material_override = terrain_material
 	add_child(terrain)
 
+	# Use a heightmap collider for the walkable landscape. A concave trimesh
+	# made from thousands of independent triangles was the regression from the
+	# earlier working arena floor: it could leave CharacterBody movement trapped
+	# against triangle seams on some physics configurations.
 	var terrain_body := StaticBody3D.new()
 	terrain_body.name = "TerrainCollision"
+	var heightmap := HeightMapShape3D.new()
+	heightmap.map_width = TERRAIN_CELLS + 1
+	heightmap.map_depth = TERRAIN_CELLS + 1
+	var height_samples := PackedFloat32Array()
+	height_samples.resize((TERRAIN_CELLS + 1) * (TERRAIN_CELLS + 1))
+	for z_index in range(TERRAIN_CELLS + 1):
+		for x_index in range(TERRAIN_CELLS + 1):
+			var sample_x := -half + float(x_index) * step
+			var sample_z := -half + float(z_index) * step
+			height_samples[z_index * (TERRAIN_CELLS + 1) + x_index] = _terrain_height(sample_x, sample_z)
+	heightmap.map_data = height_samples
 	var terrain_collision := CollisionShape3D.new()
-	terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+	terrain_collision.shape = heightmap
+	terrain_body.scale = Vector3(step, 1.0, step)
 	terrain_body.add_child(terrain_collision)
 	add_child(terrain_body)
 
