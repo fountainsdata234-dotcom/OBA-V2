@@ -176,10 +176,11 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, -118.0, -170.0, 34.0, _raw_terrain_height(-118.0, -170.0))
 	height = _blend_flat_site(height, x, z, -145.0, -108.0, 32.0, _raw_terrain_height(-145.0, -108.0))
 	height = _blend_flat_site(height, x, z, 105.0, 50.0, 34.0, _raw_terrain_height(105.0, 50.0))
-			height = _blend_flat_site(height, x, z, -90.0, 145.0, 34.0, _raw_terrain_height(-90.0, 145.0))
+	height = _blend_flat_site(height, x, z, -90.0, 145.0, 34.0, _raw_terrain_height(-90.0, 145.0))
 	height = _blend_flat_site(height, x, z, -70.0, 112.0, 34.0, _raw_terrain_height(-70.0, 112.0))
 	height = _blend_flat_site(height, x, z, 145.0, -110.0, 30.0, _raw_terrain_height(145.0, -110.0))
 	height = _blend_flat_site(height, x, z, -190.0, 0.0, 20.0, _raw_terrain_height(-190.0, 0.0))
+	height = _blend_flat_site(height, x, z, 165.0, 75.0, 30.0, _raw_terrain_height(165.0, 75.0))
 	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
 	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
 	height = _blend_flat_site(height, x, z, 92.0, 112.0, 10.0, _raw_terrain_height(92.0, 112.0))
@@ -1354,7 +1355,7 @@ func _collect_model_bounds(node: Node3D, parent_transform: Transform3D) -> AABB:
 func _place_imported_environment_model(path: String, position: Vector3, target_width: float, yaw: float, collider: bool = false) -> Node3D:
 	var model := _load_environment_model(path)
 	if model == null:
-		push_warning("Skipping missing imported asset: " + path)
+		push_error("Required imported asset failed to load: " + path)
 		return null
 	var bounds := _collect_model_bounds(model, Transform3D.IDENTITY)
 	var footprint := maxf(bounds.size.x, bounds.size.z)
@@ -1380,47 +1381,48 @@ func _create_major_sci_fi_complex() -> void:
 	var hangar_y := _terrain_height(30.0, -30.0)
 	# Main imported sci-fi hangar. Its separate double-door and gate assets
 	# create a clear, recognisable entrance without relying on primitive boxes.
-	var main_hangar := _place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-a.glb", Vector3(30.0, hangar_y, -30.0), 58.0, deg_to_rad(180.0), false)
+	var main_hangar := _place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-large-a.glb", Vector3(30.0, hangar_y, -30.0), 58.0, deg_to_rad(180.0), false)
 	if main_hangar != null:
 		_create_hangar_collision_shell(hangar_y)
 	var outer_gate_y := _terrain_height(30.0, -86.0)
-	_place_imported_environment_model("res://assets/environment/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
-	var main_door := _place_imported_environment_model("res://assets/environment/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 9.0, deg_to_rad(180.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
+	var main_door := _place_imported_environment_model("res://assets/environment/space-station/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 9.0, deg_to_rad(180.0), false)
 	if main_door != null:
 		var door_tween := get_tree().create_tween()
 		door_tween.tween_property(main_door, "position:y", main_door.position.y + 5.5, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	# Multiple imported hangars form a believable airfield and smaller facilities.
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-b.glb", Vector3(100.0, _terrain_height(100.0, 40.0), 40.0), 40.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-round-a.glb", Vector3(-70.0, _terrain_height(-70.0, 112.0), 112.0), 34.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-round-b.glb", Vector3(145.0, _terrain_height(145.0, -110.0), -110.0), 34.0, deg_to_rad(-90.0), false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-small-a.glb", Vector3(-190.0, _terrain_height(-190.0, 0.0), 0.0), 22.0, deg_to_rad(20.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-large-b.glb", Vector3(100.0, _terrain_height(100.0, 40.0), 40.0), 40.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-a.glb", Vector3(-70.0, _terrain_height(-70.0, 112.0), 112.0), 34.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-b.glb", Vector3(145.0, _terrain_height(145.0, -110.0), -110.0), 34.0, deg_to_rad(-90.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-small-a.glb", Vector3(-190.0, _terrain_height(-190.0, 0.0), 0.0), 22.0, deg_to_rad(20.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-glass.glb", Vector3(165.0, _terrain_height(165.0, 75.0), 75.0), 34.0, deg_to_rad(18.0), false)
 	# Imported city towers replace the old box-built skyline.
-	_place_imported_environment_model("res://assets/environment/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
-	_place_imported_environment_model("res://assets/environment/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
-	_place_imported_environment_model("res://assets/environment/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
+	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
+	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
+	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
 
 func _create_imported_environment_assets() -> void:
-	_place_imported_environment_model("res://assets/environment/industrial-building-a.glb", Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 22.0, deg_to_rad(18.0), true)
-	_place_imported_environment_model("res://assets/environment/industrial-building-b.glb", Vector3(138.0, _terrain_height(138.0, 132.0), 132.0), 24.0, deg_to_rad(-24.0), true)
-	_place_imported_environment_model("res://assets/environment/industrial-building-c.glb", Vector3(166.0, _terrain_height(166.0, -96.0), -96.0), 21.0, deg_to_rad(90.0), true)
-	_place_imported_environment_model("res://assets/environment/sci-fi-generator.glb", Vector3(136.0, _terrain_height(136.0, 30.0), 30.0), 6.5, deg_to_rad(32.0), true)
-	_place_imported_environment_model("res://assets/environment/sci-fi-generator-large.glb", Vector3(-138.0, _terrain_height(-138.0, 20.0), 20.0), 8.0, deg_to_rad(-18.0), true)
-	_place_imported_environment_model("res://assets/environment/sci-fi-rover.glb", Vector3(92.0, _terrain_height(92.0, 112.0), 112.0), 5.5, deg_to_rad(135.0), true)
-	_place_imported_environment_model("res://assets/environment/sci-fi-turret-double.glb", Vector3(-48.0, _terrain_height(-48.0, -72.0), -72.0), 4.5, deg_to_rad(30.0), true)
-	_place_imported_environment_model("res://assets/environment/sci-fi-turret-single.glb", Vector3(58.0, _terrain_height(58.0, 54.0), 54.0), 4.0, deg_to_rad(-30.0), true)
-	var ship := _place_imported_environment_model("res://assets/environment/sci-fi-scout-ship.glb", Vector3(74.0, 34.0, 112.0), 13.0, deg_to_rad(210.0), false)
+	_place_imported_environment_model("res://assets/environment/city-industrial/industrial-building-a.glb", Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 22.0, deg_to_rad(18.0), true)
+	_place_imported_environment_model("res://assets/environment/city-industrial/industrial-building-b.glb", Vector3(138.0, _terrain_height(138.0, 132.0), 132.0), 24.0, deg_to_rad(-24.0), true)
+	_place_imported_environment_model("res://assets/environment/city-industrial/industrial-building-c.glb", Vector3(166.0, _terrain_height(166.0, -96.0), -96.0), 21.0, deg_to_rad(90.0), true)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-generator.glb", Vector3(136.0, _terrain_height(136.0, 30.0), 30.0), 6.5, deg_to_rad(32.0), true)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-generator-large.glb", Vector3(-138.0, _terrain_height(-138.0, 20.0), 20.0), 8.0, deg_to_rad(-18.0), true)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-rover.glb", Vector3(92.0, _terrain_height(92.0, 112.0), 112.0), 5.5, deg_to_rad(135.0), true)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-turret-double.glb", Vector3(-48.0, _terrain_height(-48.0, -72.0), -72.0), 4.5, deg_to_rad(30.0), true)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-turret-single.glb", Vector3(58.0, _terrain_height(58.0, 54.0), 54.0), 4.0, deg_to_rad(-30.0), true)
+	var ship := _place_imported_environment_model("res://assets/environment/quaternius/sci-fi-scout-ship.glb", Vector3(74.0, 34.0, 112.0), 13.0, deg_to_rad(210.0), false)
 	if ship != null:
 		flying_asset_nodes.append(ship)
 		flying_asset_origins.append(ship.position)
-	var cargo := _place_imported_environment_model("res://assets/environment/sci-fi-cargo-craft.glb", Vector3(-76.0, 28.0, 122.0), 11.0, deg_to_rad(28.0), false)
+	var cargo := _place_imported_environment_model("res://assets/environment/space/sci-fi-cargo-craft.glb", Vector3(-76.0, 28.0, 122.0), 11.0, deg_to_rad(28.0), false)
 	if cargo != null:
 		flying_asset_nodes.append(cargo)
 		flying_asset_origins.append(cargo.position)
-	var fighter := _place_imported_environment_model("res://assets/environment/sci-fi-scout-ship-b.glb", Vector3(145.0, 42.0, -52.0), 12.0, deg_to_rad(155.0), false)
+	var fighter := _place_imported_environment_model("res://assets/environment/quaternius/sci-fi-scout-ship-b.glb", Vector3(145.0, 42.0, -52.0), 12.0, deg_to_rad(155.0), false)
 	if fighter != null:
 		flying_asset_nodes.append(fighter)
 		flying_asset_origins.append(fighter.position)
-	var drone := _place_imported_environment_model("res://assets/environment/sci-fi-eye-drone.glb", Vector3(-24.0, 27.0, 92.0), 3.0, deg_to_rad(40.0), false)
+	var drone := _place_imported_environment_model("res://assets/environment/quaternius/sci-fi-eye-drone.glb", Vector3(-24.0, 27.0, 92.0), 3.0, deg_to_rad(40.0), false)
 	if drone != null:
 		flying_asset_nodes.append(drone)
 		flying_asset_origins.append(drone.position)
@@ -1443,11 +1445,11 @@ func _create_helicopter_landing_pads() -> void:
 	var pad_a_y := _terrain_height(105.0, 50.0)
 	var pad_b_y := _terrain_height(-90.0, 145.0)
 	# Imported Kenney space-platform geometry forms two raised landing pads.
-	_place_imported_environment_model("res://assets/environment/sci-fi-platform-large.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-platform-large.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-platform-large.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
+	_place_imported_environment_model("res://assets/environment/space/sci-fi-platform-large.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
 	# Textured CC0 helicopter mesh, scaled to a full-size airframe.
-	_place_imported_environment_model("res://assets/environment/helicopter-civilian.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 12.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/helicopter-civilian.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(215.0), false)
+	_place_imported_environment_model("res://assets/environment/mint/helicopter-civilian.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 12.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/mint/helicopter-civilian.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(215.0), false)
 	var pad_centers: Array[Vector3] = [
 		Vector3(105.0, pad_a_y, 50.0),
 		Vector3(-90.0, pad_b_y, 145.0)
