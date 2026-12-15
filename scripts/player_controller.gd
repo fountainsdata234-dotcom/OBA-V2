@@ -22,6 +22,9 @@ var right_leg_pivot: Node3D
 var walk_cycle := 0.0
 var soldier_animation_player: AnimationPlayer
 var active_soldier_animation := ""
+var jump_animation_phase := ""
+var jump_animation_timer := 0.0
+var was_grounded := false
 
 const ARMOR := Color(0.075, 0.12, 0.16)
 const ARMOR_LIGHT := Color(0.15, 0.23, 0.28)
@@ -99,10 +102,25 @@ func _load_rigged_soldier() -> bool:
 	var animation_nodes := soldier_scene.find_children("*", "AnimationPlayer", true, false)
 	if not animation_nodes.is_empty():
 		soldier_animation_player = animation_nodes[0] as AnimationPlayer
+		_configure_soldier_animations()
 		_play_soldier_animation("Idle")
 	else:
 		push_warning("The imported soldier has no AnimationPlayer node.")
 	return true
+
+
+func _configure_soldier_animations() -> void:
+	if soldier_animation_player == null:
+		return
+	# Locomotion and the airborne pose must loop continuously. The imported
+	# clips are short; leaving them one-shot causes the soldier to freeze mid-step.
+	for clip_name in ["Idle", "Walk", "Run", "Jump_Idle", "Run_Gun", "Walk_Shoot"]:
+		if soldier_animation_player.has_animation(clip_name):
+			var clip := soldier_animation_player.get_animation(clip_name)
+			clip.loop_mode = Animation.LOOP_LINEAR
+	for clip_name in ["Jump", "Jump_Land", "HitReact", "Death"]:
+		if soldier_animation_player.has_animation(clip_name):
+			soldier_animation_player.get_animation(clip_name).loop_mode = Animation.LOOP_NONE
 
 
 func _play_soldier_animation(requested_name: String) -> void:
@@ -250,7 +268,8 @@ func _physics_process(delta: float) -> void:
 	var keyboard := physical_keyboard if physical_keyboard.length_squared() > 0.0 else mapped_keyboard
 	var movement := mobile_move if mobile_move.length() > 0.05 else keyboard
 
-	if not is_on_floor():
+	var grounded_before := is_on_floor()
+	if not grounded_before:
 		velocity.y -= gravity * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
@@ -262,35 +281,67 @@ func _physics_process(delta: float) -> void:
 	right.y = 0.0
 	forward = forward.normalized()
 	right = right.normalized()
-	var direction := (right * movement.x - forward * movement.y).normalized()
-
+	# W / joystick-up both produce a negative Y input. This maps that input
+	# directly onto the camera's forward vector instead of reversing it.
+	var direction := (right * movement.x + forward * -movement.y).normalized()
 	var speed := sprint_speed if sprinting or Input.is_action_pressed("sprint") else walk_speed
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 
-	if (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
+	var did_jump := (Input.is_action_just_pressed("jump") or jump_requested) and grounded_before
+	if did_jump:
 		velocity.y = jump_velocity
+		jump_animation_phase = "takeoff"
+		jump_animation_timer = 0.30
+		_play_soldier_animation("Jump")
 	jump_requested = false
 	move_and_slide()
+
+	var grounded_after := is_on_floor()
+	if not grounded_after and jump_animation_phase == "takeoff":
+		jump_animation_timer = maxf(0.0, jump_animation_timer - delta)
+		if jump_animation_timer <= 0.0:
+			jump_animation_phase = "airborne"
+			_play_soldier_animation("Jump_Idle")
+	elif not grounded_after and jump_animation_phase != "takeoff":
+		jump_animation_phase = "airborne"
+		_play_soldier_animation("Jump_Idle")
+	elif grounded_after and not grounded_before:
+		jump_animation_phase = "landing"
+		jump_animation_timer = 0.44
+		_play_soldier_animation("Jump_Land")
+	elif grounded_after and jump_animation_phase == "landing":
+		jump_animation_timer = maxf(0.0, jump_animation_timer - delta)
+		if jump_animation_timer <= 0.0:
+			jump_animation_phase = ""
 
 	camera_pivot.rotation.y = look_yaw
 	camera_pivot.rotation.x = look_pitch
 
 	if direction.length() > 0.1:
-		var target_angle := atan2(-direction.x, -direction.z)
+		# The imported Quaternius rig faces +Z; add PI so its chest and weapon
+		# point along the actual travel direction (Godot forward is -Z).
+		var target_angle := atan2(-direction.x, -direction.z) + PI
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, delta * 11.0)
 		walk_cycle += delta * (12.0 if speed > walk_speed else 8.0)
 	else:
 		walk_cycle = lerp(walk_cycle, 0.0, delta * 8.0)
 
 	if soldier_animation_player != null:
-		if direction.length() <= 0.1:
-			_play_soldier_animation("Idle")
-		elif speed > walk_speed:
-			_play_soldier_animation("Run")
-			soldier_animation_player.speed_scale = 1.18
+		if jump_animation_phase == "takeoff" or jump_animation_phase == "airborne" or jump_animation_phase == "landing":
+			if jump_animation_phase == "landing":
+				jump_animation_timer = maxf(0.0, jump_animation_timer - delta)
+				if jump_animation_timer <= 0.0:
+					jump_animation_phase = ""
+		elif direction.length() > 0.1:
+			if speed > walk_speed:
+				_play_soldier_animation("Run")
+				soldier_animation_player.speed_scale = 1.18
+			else:
+				_play_soldier_animation("Walk")
+				soldier_animation_player.speed_scale = 1.0
 		else:
-			_play_soldier_animation("Walk")
+			_play_soldier_animation("Idle")
 			soldier_animation_player.speed_scale = 1.0
 	else:
 		var swing := sin(walk_cycle) * 0.48 if direction.length() > 0.1 else 0.0
@@ -298,6 +349,8 @@ func _physics_process(delta: float) -> void:
 		right_arm_pivot.rotation.x = -swing
 		left_leg_pivot.rotation.x = -swing
 		right_leg_pivot.rotation.x = swing
+
+	was_grounded = grounded_after
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
