@@ -1260,7 +1260,7 @@ func _place_imported_environment_model(path: String, position: Vector3, scale: f
 	var model := _load_environment_model(path)
 	if model == null:
 		return null
-	var holder := StaticBody3D.new() if collider_size != Vector3.ZERO else Node3D.new()
+	var holder: Node3D = StaticBody3D.new() if collider_size != Vector3.ZERO else Node3D.new()
 	holder.name = "ImportedEnvironmentAsset"
 	holder.position = position
 	holder.rotation.y = yaw
