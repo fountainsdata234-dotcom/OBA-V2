@@ -116,7 +116,12 @@ jobs:
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-b.glb" -o assets/environment/city-skyscraper-b.glb
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-c.glb" -o assets/environment/city-skyscraper-c.glb
           curl --fail --location --retry 3 "https://tevy.dev/models/landing-pad/v2/lod1.glb" -o assets/environment/sci-fi-landing-pad.glb
-          test "$(find assets/environment -name '*.glb' | wc -l)" -eq 19
+          curl --fail --location --retry 3 "https://tevy.dev/models/scifi-hangar/v2/lod1.glb" -o assets/environment/sci-fi-hangar-bay.glb
+          curl --fail --location --retry 3 "https://tevy.dev/models/launch-tower/v1/lod1.glb" -o assets/environment/sci-fi-launch-tower.glb
+          curl --fail --location --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o assets/environment/light-helicopter.glb
+          curl --fail --location --retry 3 "https://tevy.dev/models/scifi-fighter/v1/lod1.glb" -o assets/environment/sci-fi-interceptor.glb
+          curl --fail --location --retry 3 "https://tevy.dev/models/scifi-reactor-room/v2/lod1.glb" -o assets/environment/sci-fi-reactor-room.glb
+          test "$(find assets/environment -name '*.glb' | wc -l)" -eq 24
 
       - name: Import and validate Godot project headlessly
         shell: bash
