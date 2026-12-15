@@ -55,11 +55,10 @@ func _ready() -> void:
 	_create_landmarks()
 	_create_major_sci_fi_complex()
 	_scatter_world_details()
-	_create_patrol_drones()
-	_create_small_settlements()
+	# Imported meshes replace the earlier primitive drone and settlement placeholders.
 	_create_imported_environment_assets()
 	_create_helicopter_landing_pads()
-	_create_ruined_machinery()
+	# Imported generators and turrets now provide the industrial machinery.
 	_create_shield_fields()
 	_create_grass_fields()
 	_create_cloud_layers()
@@ -386,6 +385,8 @@ func _create_road_network() -> void:
 	_add_road(Vector3(-72, 0, -18), Vector3(150.0, 0.12, 14.0))
 	_add_road(Vector3(72, 0, 68), Vector3(130.0, 0.12, 12.0))
 	_add_road(Vector3(0, 0, 75), Vector3(12.0, 0.12, 110.0))
+	_add_road(Vector3(15.0, 0.0, -65.0), Vector3(30.0, 0.12, 12.0))
+	_add_road(Vector3(30.0, 0.0, -76.0), Vector3(12.0, 0.12, 22.0))
 
 func _add_road(center: Vector3, dimensions: Vector3) -> void:
 	# Asphalt is tessellated both along and across the road so every vertex
@@ -441,10 +442,7 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 	_create_road_surface_details(center, dimensions, is_vertical, length, width)
 
 func _create_landmarks() -> void:
-	_create_outpost(Vector3(-48, 0, -72))
-	_create_outpost(Vector3(58, 0, 54))
 	_create_pyramid(Vector3(112, 0, -132), 36.0, 32.0)
-	_create_city_silhouette(Vector3(-145, 0, -142))
 
 
 func _create_explorable_building(origin: Vector3) -> void:
@@ -1387,7 +1385,10 @@ func _create_major_sci_fi_complex() -> void:
 		_create_hangar_collision_shell(hangar_y)
 	var outer_gate_y := _terrain_height(30.0, -86.0)
 	_place_imported_environment_model("res://assets/environment/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 9.0, deg_to_rad(180.0), false)
+	var main_door := _place_imported_environment_model("res://assets/environment/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 9.0, deg_to_rad(180.0), false)
+	if main_door != null:
+		var door_tween := get_tree().create_tween()
+		door_tween.tween_property(main_door, "position:y", main_door.position.y + 5.5, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	# Multiple imported hangars form a believable airfield and smaller facilities.
 	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-b.glb", Vector3(100.0, _terrain_height(100.0, 40.0), 40.0), 40.0, deg_to_rad(90.0), false)
 	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-round-a.glb", Vector3(-70.0, _terrain_height(-70.0, 112.0), 112.0), 34.0, deg_to_rad(90.0), false)
