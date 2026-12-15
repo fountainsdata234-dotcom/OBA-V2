@@ -330,13 +330,13 @@ func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
 func _create_city_silhouette(origin: Vector3) -> void:
 	# A compact, layered skyline district with a central megatower.
 	# The whole district sits on the flattened city construction pad.
-	var positions := [-30.0, -10.0, 10.0, 30.0]
+	var positions: Array[float] = [-30.0, -10.0, 10.0, 30.0]
 	for z_offset in positions:
 		for x_offset in positions:
 			if absf(x_offset) == 10.0 and absf(z_offset) == 10.0:
 				continue
-			var tower_x := origin.x + x_offset
-			var tower_z := origin.z + z_offset
+			var tower_x: float = origin.x + x_offset
+			var tower_z: float = origin.z + z_offset
 			var height := rng.randf_range(22.0, 43.0)
 			var width := rng.randf_range(8.0, 10.5)
 			var depth := rng.randf_range(8.0, 10.5)
