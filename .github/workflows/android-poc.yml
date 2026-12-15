@@ -129,12 +129,20 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR|Failed to load script|ERROR: glTF|Error importing|Can't open file from path" godot-import.log; then
+            echo "Godot asset import reported an error; refusing to package a broken scene."
+            exit 1
+          fi
 
       - name: Run headless gameplay smoke test
         shell: bash
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path . --quit-after 180 2>&1 | tee godot-runtime.log
+          if grep -E "SCRIPT ERROR|Failed to load script|ERROR: glTF|Error importing|Can't open file from path" godot-runtime.log; then
+            echo "Godot runtime reported a script or model-loading error."
+            exit 1
+          fi
 
       - name: Export Android debug APK
         shell: bash
