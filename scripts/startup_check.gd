@@ -222,7 +222,7 @@ func _create_open_terrain() -> void:
 	terrain_subbase.position = Vector3(0.0, -11.0, 0.0)
 	var subbase_mesh := MeshInstance3D.new()
 	var subbase_box := BoxMesh.new()
-	subbase_box.size = Vector3(WORLD_SIZE, 1.0, WORLD_SIZE)
+	subbase_box.size = Vector3(WORLD_SIZE + 2000.0, 1.0, WORLD_SIZE + 2000.0)
 	subbase_mesh.mesh = subbase_box
 	subbase_mesh.material_override = _material(Color(0.16, 0.19, 0.17), 1.0, 0.0)
 	terrain_subbase.add_child(subbase_mesh)
@@ -232,6 +232,44 @@ func _create_open_terrain() -> void:
 	subbase_collision.shape = subbase_shape
 	terrain_subbase.add_child(subbase_collision)
 	add_child(terrain_subbase)
+
+	# Keep the playable area inside the finite heightfield. These invisible
+	# collision-only walls stop the player at the terrain edge without adding
+	# visible perimeter walls to the world.
+	var boundary_height := 80.0
+	var boundary_thickness := 2.0
+	var boundary_y := 0.0
+	var boundary_offset := half - boundary_thickness * 0.5
+	_add_world_boundary_wall(
+		Vector3(-boundary_offset, boundary_y, 0.0),
+		Vector3(boundary_thickness, boundary_height, WORLD_SIZE)
+	)
+	_add_world_boundary_wall(
+		Vector3(boundary_offset, boundary_y, 0.0),
+		Vector3(boundary_thickness, boundary_height, WORLD_SIZE)
+	)
+	_add_world_boundary_wall(
+		Vector3(0.0, boundary_y, -boundary_offset),
+		Vector3(WORLD_SIZE, boundary_height, boundary_thickness)
+	)
+	_add_world_boundary_wall(
+		Vector3(0.0, boundary_y, boundary_offset),
+		Vector3(WORLD_SIZE, boundary_height, boundary_thickness)
+	)
+
+
+func _add_world_boundary_wall(wall_position: Vector3, wall_size: Vector3) -> void:
+	var wall_body := StaticBody3D.new()
+	wall_body.name = "WorldBoundaryCollision"
+	wall_body.collision_layer = 1
+	wall_body.collision_mask = 1
+	wall_body.position = wall_position
+	var wall_collision := CollisionShape3D.new()
+	var wall_shape := BoxShape3D.new()
+	wall_shape.size = wall_size
+	wall_collision.shape = wall_shape
+	wall_body.add_child(wall_collision)
+	add_child(wall_body)
 
 
 func _create_road_network() -> void:
