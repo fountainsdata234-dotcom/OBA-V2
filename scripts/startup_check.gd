@@ -41,11 +41,12 @@ func _ready() -> void:
 	_create_open_terrain()
 	_create_road_network()
 	_create_landmarks()
-	_create_explorable_building(Vector3(30.0, 0.0, -30.0))
+	_create_major_sci_fi_complex()
 	_scatter_world_details()
 	_create_patrol_drones()
 	_create_small_settlements()
 	_create_imported_environment_assets()
+	_create_helicopter_landing_pads()
 	_create_ruined_machinery()
 	_create_shield_fields()
 	_create_grass_fields()
@@ -151,6 +152,32 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, 58.0, 54.0, 32.0, _raw_terrain_height(58.0, 54.0))
 	height = _blend_flat_site(height, x, z, -145.0, -142.0, 58.0, _raw_terrain_height(-145.0, -142.0))
 	height = _blend_flat_site(height, x, z, 112.0, -132.0, 39.0, _raw_terrain_height(112.0, -132.0))
+	height = _blend_flat_site(height, x, z, 30.0, -30.0, 39.0, _raw_terrain_height(30.0, -30.0))
+	height = _blend_flat_site(height, x, z, -132.0, 88.0, 18.0, _raw_terrain_height(-132.0, 88.0))
+	height = _blend_flat_site(height, x, z, 138.0, 132.0, 19.0, _raw_terrain_height(138.0, 132.0))
+	height = _blend_flat_site(height, x, z, 166.0, -96.0, 18.0, _raw_terrain_height(166.0, -96.0))
+	height = _blend_flat_site(height, x, z, -165.0, -170.0, 24.0, _raw_terrain_height(-165.0, -170.0))
+	height = _blend_flat_site(height, x, z, -118.0, -170.0, 24.0, _raw_terrain_height(-118.0, -170.0))
+	height = _blend_flat_site(height, x, z, -145.0, -108.0, 24.0, _raw_terrain_height(-145.0, -108.0))
+	height = _blend_flat_site(height, x, z, 105.0, 50.0, 22.0, _raw_terrain_height(105.0, 50.0))
+	height = _blend_flat_site(height, x, z, -90.0, 145.0, 22.0, _raw_terrain_height(-90.0, 145.0))
+	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
+	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
+	height = _blend_flat_site(height, x, z, 92.0, 112.0, 10.0, _raw_terrain_height(92.0, 112.0))
+	var settlement_sites: Array[Vector3] = [
+		Vector3(18.0, 0.0, 96.0), Vector3(-92.0, 0.0, 24.0),
+		Vector3(150.0, 0.0, 112.0), Vector3(-168.0, 0.0, 72.0),
+		Vector3(164.0, 0.0, -24.0), Vector3(-94.0, 0.0, -14.0),
+		Vector3(76.0, 0.0, -184.0), Vector3(-18.0, 0.0, 154.0)
+	]
+	for site in settlement_sites:
+		height = _blend_flat_site(height, x, z, site.x, site.z, 13.0, _raw_terrain_height(site.x, site.z))
+	var wreck_sites: Array[Vector3] = [
+		Vector3(132.0, 0.0, 28.0), Vector3(-132.0, 0.0, 18.0),
+		Vector3(28.0, 0.0, 174.0), Vector3(-174.0, 0.0, -4.0)
+	]
+	for site in wreck_sites:
+		height = _blend_flat_site(height, x, z, site.x, site.z, 9.0, _raw_terrain_height(site.x, site.z))
 	return height
 
 func _blend_flat_site(height: float, x: float, z: float, center_x: float, center_z: float, radius: float, target_y: float) -> float:
@@ -346,17 +373,17 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 		if is_vertical:
 			var z0 := center.z - length * 0.5 + t0 * length
 			var z1 := center.z - length * 0.5 + t1 * length
-			a = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z0) + 0.018, z0)
-			b = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z1) + 0.018, z1)
-			c = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z0) + 0.018, z0)
-			d = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z1) + 0.018, z1)
+			a = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z0) + 0.11, z0)
+			b = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z1) + 0.11, z1)
+			c = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z0) + 0.11, z0)
+			d = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z1) + 0.11, z1)
 		else:
 			var x0 := center.x - length * 0.5 + t0 * length
 			var x1 := center.x - length * 0.5 + t1 * length
-			a = Vector3(x0, _terrain_height(x0, center.z - width * 0.5) + 0.018, center.z - width * 0.5)
-			b = Vector3(x0, _terrain_height(x0, center.z + width * 0.5) + 0.018, center.z + width * 0.5)
-			c = Vector3(x1, _terrain_height(x1, center.z - width * 0.5) + 0.018, center.z - width * 0.5)
-			d = Vector3(x1, _terrain_height(x1, center.z + width * 0.5) + 0.018, center.z + width * 0.5)
+			a = Vector3(x0, _terrain_height(x0, center.z - width * 0.5) + 0.11, center.z - width * 0.5)
+			b = Vector3(x0, _terrain_height(x0, center.z + width * 0.5) + 0.11, center.z + width * 0.5)
+			c = Vector3(x1, _terrain_height(x1, center.z - width * 0.5) + 0.11, center.z - width * 0.5)
+			d = Vector3(x1, _terrain_height(x1, center.z + width * 0.5) + 0.11, center.z + width * 0.5)
 		surface.add_vertex(a)
 		surface.add_vertex(b)
 		surface.add_vertex(c)
@@ -372,7 +399,7 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 	var road_instance := MeshInstance3D.new()
 	road_instance.name = "TerrainFollowingCoalRoad"
 	road_instance.mesh = road_mesh
-	road_instance.material_override = _material(Color(0.055, 0.061, 0.066), 0.98, 0.0)
+	road_instance.material_override = _material(Color(0.075, 0.085, 0.095), 0.86, 0.0)
 	add_child(road_instance)
 	_create_road_surface_details(center, dimensions, is_vertical, length, width)
 
@@ -944,14 +971,14 @@ func _create_road_surface_details(center: Vector3, dimensions: Vector3, is_verti
 	# Continuous pale shoulders and reflective edge lines make the road read as
 	# a built coal-asphalt route rather than a floating dark rectangle.
 	for side in [-1.0, 1.0]:
-		_add_road_strip(center, is_vertical, length, width, side * width * 0.46, 0.42, Color(0.20, 0.21, 0.20))
-		_add_road_strip(center, is_vertical, length, width, side * width * 0.405, 0.13, Color(0.56, 0.55, 0.43))
+		_add_road_strip(center, is_vertical, length, width, side * width * 0.46, 0.52, Color(0.25, 0.26, 0.25))
+		_add_road_strip(center, is_vertical, length, width, side * width * 0.405, 0.16, Color(0.62, 0.58, 0.43))
 	var dash_count := int(length / 13.0)
 	for dash_index in range(dash_count):
 		var along := -length * 0.5 + float(dash_index) * 13.0 + 3.2
 		var x := center.x if is_vertical else center.x + along
 		var z := center.z + along if is_vertical else center.z
-		var y := _terrain_height(x, z) + 0.055
+		var y := _terrain_height(x, z) + 0.16
 		var dash_size := Vector3(0.18, 0.035, 4.2) if is_vertical else Vector3(4.2, 0.035, 0.18)
 		_add_box(Vector3(x, y, z), dash_size, Color(0.78, 0.69, 0.39), false)
 
@@ -972,19 +999,19 @@ func _add_road_strip(center: Vector3, is_vertical: bool, length: float, road_wid
 			var z1 := center.z - length * 0.5 + t1 * length
 			var x0 := center.x + offset - strip_width * 0.5
 			var x1 := center.x + offset + strip_width * 0.5
-			a = Vector3(x0, _terrain_height(x0, z0) + 0.035, z0)
-			b = Vector3(x0, _terrain_height(x0, z1) + 0.035, z1)
-			c = Vector3(x1, _terrain_height(x1, z0) + 0.035, z0)
-			d = Vector3(x1, _terrain_height(x1, z1) + 0.035, z1)
+			a = Vector3(x0, _terrain_height(x0, z0) + 0.12, z0)
+			b = Vector3(x0, _terrain_height(x0, z1) + 0.12, z1)
+			c = Vector3(x1, _terrain_height(x1, z0) + 0.12, z0)
+			d = Vector3(x1, _terrain_height(x1, z1) + 0.12, z1)
 		else:
 			var x0 := center.x - length * 0.5 + t0 * length
 			var x1 := center.x - length * 0.5 + t1 * length
 			var z0 := center.z + offset - strip_width * 0.5
 			var z1 := center.z + offset + strip_width * 0.5
-			a = Vector3(x0, _terrain_height(x0, z0) + 0.035, z0)
-			b = Vector3(x0, _terrain_height(x0, z1) + 0.035, z1)
-			c = Vector3(x1, _terrain_height(x1, z0) + 0.035, z0)
-			d = Vector3(x1, _terrain_height(x1, z1) + 0.035, z1)
+			a = Vector3(x0, _terrain_height(x0, z0) + 0.12, z0)
+			b = Vector3(x0, _terrain_height(x0, z1) + 0.12, z1)
+			c = Vector3(x1, _terrain_height(x1, z0) + 0.12, z0)
+			d = Vector3(x1, _terrain_height(x1, z1) + 0.12, z1)
 		surface.add_vertex(a)
 		surface.add_vertex(b)
 		surface.add_vertex(c)
@@ -1256,53 +1283,106 @@ func _load_environment_model(path: String) -> Node3D:
 	return imported_scene
 
 
-func _place_imported_environment_model(path: String, position: Vector3, scale: float, yaw: float, collider_size: Vector3 = Vector3.ZERO) -> Node3D:
+func _collect_model_bounds(node: Node3D, parent_transform: Transform3D) -> AABB:
+	var combined := AABB()
+	var has_bounds := false
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			var mesh_node := child as MeshInstance3D
+			if mesh_node.mesh == null:
+				continue
+			var local_bounds := mesh_node.get_aabb()
+			var mesh_transform := parent_transform * mesh_node.transform
+			for corner_index in range(8):
+				var corner := Vector3(
+					local_bounds.position.x + (local_bounds.size.x if (corner_index & 1) != 0 else 0.0),
+					local_bounds.position.y + (local_bounds.size.y if (corner_index & 2) != 0 else 0.0),
+					local_bounds.position.z + (local_bounds.size.z if (corner_index & 4) != 0 else 0.0)
+				)
+				var point := mesh_transform * corner
+				if not has_bounds:
+					combined = AABB(point, Vector3.ZERO)
+					has_bounds = true
+				else:
+					combined = combined.expand(point)
+		elif child is Node3D:
+			var child_bounds := _collect_model_bounds(child as Node3D, parent_transform * (child as Node3D).transform)
+			if child_bounds.size != Vector3.ZERO:
+				if not has_bounds:
+					combined = child_bounds
+					has_bounds = true
+				else:
+					combined = combined.merge(child_bounds)
+	return combined
+
+
+func _place_imported_environment_model(path: String, position: Vector3, target_width: float, yaw: float, collider: bool = false) -> Node3D:
 	var model := _load_environment_model(path)
 	if model == null:
+		push_warning("Skipping missing imported asset: " + path)
 		return null
-	var holder: Node3D = StaticBody3D.new() if collider_size != Vector3.ZERO else Node3D.new()
-	holder.name = "ImportedEnvironmentAsset"
+	var bounds := _collect_model_bounds(model, Transform3D.IDENTITY)
+	var footprint := maxf(bounds.size.x, bounds.size.z)
+	var model_scale := target_width / maxf(footprint, 0.001)
+	model.scale = Vector3.ONE * model_scale
+	model.position.y = -bounds.position.y * model_scale
+	var holder: Node3D = StaticBody3D.new() if collider else Node3D.new()
+	holder.name = path.get_file().get_basename().replace("-", "_").capitalize()
 	holder.position = position
 	holder.rotation.y = yaw
-	holder.scale = Vector3.ONE
-	model.scale = Vector3.ONE * scale
 	holder.add_child(model)
-	if collider_size != Vector3.ZERO:
+	if collider:
 		var collision := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
-		shape.size = collider_size
+		shape.size = Vector3(maxf(bounds.size.x * model_scale * 0.82, 1.0), maxf(bounds.size.y * model_scale * 0.82, 1.0), maxf(bounds.size.z * model_scale * 0.82, 1.0))
 		collision.shape = shape
-		collision.position.y = collider_size.y * 0.5
+		collision.position = Vector3(0.0, shape.size.y * 0.5, 0.0)
 		holder.add_child(collision)
 	add_child(holder)
 	return holder
 
+func _create_major_sci_fi_complex() -> void:
+	var hangar_y := _terrain_height(30.0, -30.0)
+	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-a.glb", Vector3(30.0, hangar_y, -30.0), 58.0, deg_to_rad(180.0), false)
+	_place_imported_environment_model("res://assets/environment/sci-fi-gate-complex.glb", Vector3(30.0, hangar_y, -61.0), 18.0, deg_to_rad(180.0), false)
+	_place_imported_environment_model("res://assets/environment/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -57.0), 8.0, deg_to_rad(180.0), false)
+	var remote_hangar_y := _terrain_height(100.0, 40.0)
+	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-round-a.glb", Vector3(100.0, remote_hangar_y, 40.0), 39.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
+	_place_imported_environment_model("res://assets/environment/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
+	_place_imported_environment_model("res://assets/environment/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
+
 
 func _create_imported_environment_assets() -> void:
-	# These CC0 GLBs are downloaded into the project before the Android export.
-	# They are bundled inside the APK, so the finished game uses them offline.
-	var building_a := "res://assets/environment/industrial-building-a.glb"
-	var building_b := "res://assets/environment/industrial-building-b.glb"
-	var building_c := "res://assets/environment/industrial-building-c.glb"
-	var generator := "res://assets/environment/sci-fi-generator.glb"
-	var generator_large := "res://assets/environment/sci-fi-generator-large.glb"
-	var rover := "res://assets/environment/sci-fi-rover.glb"
-	var scout_ship := "res://assets/environment/sci-fi-scout-ship.glb"
-	var eye_drone := "res://assets/environment/sci-fi-eye-drone.glb"
-
-	_place_imported_environment_model(building_a, Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 1.55, deg_to_rad(18.0), Vector3(18.0, 14.0, 18.0))
-	_place_imported_environment_model(building_b, Vector3(138.0, _terrain_height(138.0, 132.0), 132.0), 1.65, deg_to_rad(-24.0), Vector3(19.0, 15.0, 19.0))
-	_place_imported_environment_model(building_c, Vector3(166.0, _terrain_height(166.0, -96.0), -96.0), 1.5, deg_to_rad(90.0), Vector3(17.0, 13.0, 17.0))
-
-	_place_imported_environment_model(generator, Vector3(136.0, _terrain_height(136.0, 30.0) + 0.1, 30.0), 2.2, deg_to_rad(32.0), Vector3(4.5, 3.5, 4.5))
-	_place_imported_environment_model(generator_large, Vector3(-138.0, _terrain_height(-138.0, 20.0) + 0.1, 20.0), 2.5, deg_to_rad(-18.0), Vector3(5.0, 4.0, 5.0))
-	_place_imported_environment_model(rover, Vector3(92.0, _terrain_height(92.0, 112.0) + 0.12, 112.0), 1.6, deg_to_rad(135.0), Vector3(3.8, 2.0, 5.5))
-
-	var ship := _place_imported_environment_model(scout_ship, Vector3(74.0, 34.0, 112.0), 2.0, deg_to_rad(210.0))
+	_place_imported_environment_model("res://assets/environment/industrial-building-a.glb", Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 22.0, deg_to_rad(18.0), true)
+	_place_imported_environment_model("res://assets/environment/industrial-building-b.glb", Vector3(138.0, _terrain_height(138.0, 132.0), 132.0), 24.0, deg_to_rad(-24.0), true)
+	_place_imported_environment_model("res://assets/environment/industrial-building-c.glb", Vector3(166.0, _terrain_height(166.0, -96.0), -96.0), 21.0, deg_to_rad(90.0), true)
+	_place_imported_environment_model("res://assets/environment/sci-fi-generator.glb", Vector3(136.0, _terrain_height(136.0, 30.0), 30.0), 6.5, deg_to_rad(32.0), true)
+	_place_imported_environment_model("res://assets/environment/sci-fi-generator-large.glb", Vector3(-138.0, _terrain_height(-138.0, 20.0), 20.0), 8.0, deg_to_rad(-18.0), true)
+	_place_imported_environment_model("res://assets/environment/sci-fi-rover.glb", Vector3(92.0, _terrain_height(92.0, 112.0), 112.0), 5.5, deg_to_rad(135.0), true)
+	_place_imported_environment_model("res://assets/environment/sci-fi-turret-double.glb", Vector3(-48.0, _terrain_height(-48.0, -72.0), -72.0), 4.5, deg_to_rad(30.0), true)
+	_place_imported_environment_model("res://assets/environment/sci-fi-turret-single.glb", Vector3(58.0, _terrain_height(58.0, 54.0), 54.0), 4.0, deg_to_rad(-30.0), true)
+	var ship := _place_imported_environment_model("res://assets/environment/sci-fi-scout-ship.glb", Vector3(74.0, 34.0, 112.0), 13.0, deg_to_rad(210.0), false)
 	if ship != null:
 		flying_asset_nodes.append(ship)
 		flying_asset_origins.append(ship.position)
-	var drone := _place_imported_environment_model(eye_drone, Vector3(-24.0, 27.0, 92.0), 1.15, deg_to_rad(40.0))
+	var cargo := _place_imported_environment_model("res://assets/environment/sci-fi-cargo-craft.glb", Vector3(-76.0, 28.0, 122.0), 11.0, deg_to_rad(28.0), false)
+	if cargo != null:
+		flying_asset_nodes.append(cargo)
+		flying_asset_origins.append(cargo.position)
+	var drone := _place_imported_environment_model("res://assets/environment/sci-fi-eye-drone.glb", Vector3(-24.0, 27.0, 92.0), 3.0, deg_to_rad(40.0), false)
 	if drone != null:
 		flying_asset_nodes.append(drone)
 		flying_asset_origins.append(drone.position)
+
+
+func _create_helicopter_landing_pads() -> void:
+	var pad_a_y := _terrain_height(105.0, 50.0)
+	var pad_b_y := _terrain_height(-90.0, 145.0)
+	_place_imported_environment_model("res://assets/environment/sci-fi-landing-pad.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
+	_place_imported_environment_model("res://assets/environment/sci-fi-landing-pad.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
+	for center in [Vector3(105.0, pad_a_y, 50.0), Vector3(-90.0, pad_b_y, 145.0)]:
+		for light_index in range(8):
+			var angle := float(light_index) * TAU / 8.0
+			var light_position := center + Vector3(cos(angle) * 14.0, 0.45, sin(angle) * 14.0)
+			_add_emissive_panel(light_position, Vector3(0.55, 0.22, 0.55), CYAN, Color(0.02, 0.45, 0.9))
