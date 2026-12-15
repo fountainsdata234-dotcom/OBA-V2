@@ -376,8 +376,9 @@ func _create_city_tower(center: Vector3, width: float, depth: float, height: flo
 
 	# Reinforced lower podium and three architectural belt lines.
 	_add_box(Vector3(center.x, base_y + 1.0, center.z), Vector3(width + 0.8, 0.35, depth + 0.8), METAL, false)
-	for level in [0.24, 0.52, 0.80]:
-		var band_y := base_y + height * level
+	var belt_levels: Array[float] = [0.24, 0.52, 0.80]
+	for level in belt_levels:
+		var band_y: float = base_y + height * level
 		_add_emissive_panel(Vector3(center.x, band_y, center.z - depth * 0.5 - 0.07), Vector3(width * 0.92, 0.16, 0.12), accent, accent * 0.52)
 		_add_emissive_panel(Vector3(center.x, band_y, center.z + depth * 0.5 + 0.07), Vector3(width * 0.92, 0.16, 0.12), accent, accent * 0.52)
 		_add_emissive_panel(Vector3(center.x - width * 0.5 - 0.07, band_y, center.z), Vector3(0.12, 0.16, depth * 0.92), accent, accent * 0.52)
