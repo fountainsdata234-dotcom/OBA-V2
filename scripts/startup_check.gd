@@ -169,6 +169,7 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, -145.0, -142.0, 58.0, _raw_terrain_height(-145.0, -142.0))
 	height = _blend_flat_site(height, x, z, 112.0, -132.0, 39.0, _raw_terrain_height(112.0, -132.0))
 	height = _blend_flat_site(height, x, z, 30.0, -30.0, 54.0, _raw_terrain_height(30.0, -30.0))
+	height = _blend_flat_site(height, x, z, 30.0, -86.0, 18.0, _raw_terrain_height(30.0, -86.0))
 	height = _blend_flat_site(height, x, z, -132.0, 88.0, 18.0, _raw_terrain_height(-132.0, 88.0))
 	height = _blend_flat_site(height, x, z, 138.0, 132.0, 19.0, _raw_terrain_height(138.0, 132.0))
 	height = _blend_flat_site(height, x, z, 166.0, -96.0, 18.0, _raw_terrain_height(166.0, -96.0))
@@ -1352,8 +1353,14 @@ func _place_imported_environment_model(path: String, position: Vector3, target_w
 
 func _create_major_sci_fi_complex() -> void:
 	var hangar_y := _terrain_height(30.0, -30.0)
-	# Detailed sci-fi hangar bay with its own blast door, gantry and refuelling arms.
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-bay.glb", Vector3(30.0, hangar_y, -30.0), 52.0, deg_to_rad(180.0), false)
+	# Detailed sci-fi hangar bay with a real blast door, gantry and refuelling arms.
+	var main_hangar := _place_imported_environment_model("res://assets/environment/sci-fi-hangar-bay.glb", Vector3(30.0, hangar_y, -30.0), 52.0, deg_to_rad(180.0), false)
+	if main_hangar != null:
+		_open_hangar_blast_door(main_hangar)
+		_create_hangar_collision_shell(hangar_y)
+	var outer_gate_y := _terrain_height(30.0, -86.0)
+	_place_imported_environment_model("res://assets/environment/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
+	_place_imported_environment_model("res://assets/environment/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -63.0), 8.0, deg_to_rad(180.0), false)
 	# Secondary hangars make the base read as an actual aircraft facility.
 	var remote_hangar_y := _terrain_height(100.0, 40.0)
 	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-a.glb", Vector3(100.0, remote_hangar_y, 40.0), 40.0, deg_to_rad(90.0), false)
@@ -1366,6 +1373,44 @@ func _create_major_sci_fi_complex() -> void:
 	# A separate reactor hall acts as another recognisable industrial destination.
 	_place_imported_environment_model("res://assets/environment/sci-fi-reactor-room.glb", Vector3(80.0, _terrain_height(80.0, 155.0), 155.0), 24.0, deg_to_rad(-12.0), true)
 
+
+
+func _open_hangar_blast_door(root: Node3D) -> void:
+	for child in root.get_children():
+		if child is Node3D:
+			var door := child as Node3D
+			if door.name.to_lower().contains("blast_door"):
+				var open_height := door.position.y + 8.0
+				var tween := get_tree().create_tween()
+				tween.tween_property(door, "position:y", open_height, 2.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			else:
+				_open_hangar_blast_door(door)
+
+
+func _create_hangar_collision_shell(ground_y: float) -> void:
+	# A collision-only interior shell keeps the large imported hangar walkable.
+	# The front centre remains open so the blast-door entrance is traversable.
+	var shell := StaticBody3D.new()
+	shell.name = "MainHangarWalkableCollision"
+	shell.collision_layer = 1
+	shell.collision_mask = 1
+	shell.position = Vector3(30.0, ground_y, -30.0)
+	var pieces: Array[Array] = [
+		[Vector3(49.0, 0.35, 74.0), Vector3(0.0, 0.18, 0.0)],
+		[Vector3(0.8, 20.0, 74.0), Vector3(-25.0, 10.0, 0.0)],
+		[Vector3(0.8, 20.0, 74.0), Vector3(25.0, 10.0, 0.0)],
+		[Vector3(49.0, 20.0, 0.8), Vector3(0.0, 10.0, 37.0)],
+		[Vector3(16.0, 18.0, 0.8), Vector3(-16.5, 9.0, -37.0)],
+		[Vector3(16.0, 18.0, 0.8), Vector3(16.5, 9.0, -37.0)]
+	]
+	for piece in pieces:
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = piece[0]
+		collision.shape = shape
+		collision.position = piece[1]
+		shell.add_child(collision)
+	add_child(shell)
 
 func _create_imported_environment_assets() -> void:
 	_place_imported_environment_model("res://assets/environment/industrial-building-a.glb", Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 22.0, deg_to_rad(18.0), true)
