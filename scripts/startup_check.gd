@@ -55,7 +55,7 @@ func _terrain_height(x: float, z: float) -> float:
 	var broad := sin(x * 0.018) * 2.8 + cos(z * 0.021) * 2.3
 	var detail := sin((x + z) * 0.047) * 0.65 + cos((x - z) * 0.039) * 0.55
 	var distance_from_spawn := Vector2(x, z).length()
-	var flatten := clamp(distance_from_spawn / 34.0, 0.0, 1.0)
+	var flatten: float = clampf(distance_from_spawn / 34.0, 0.0, 1.0)
 	return (broad + detail) * flatten
 
 func _create_open_terrain() -> void:
