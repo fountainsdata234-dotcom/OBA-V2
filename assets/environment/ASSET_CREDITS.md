@@ -19,10 +19,8 @@ Bundled models:
 - Kenney City Commercial Skyscrapers A, B and C
 - Quaternius Spaceship 2
 
-## Mint — Civilian Utility Helicopter
+## Innerscene — Medium Utility Helicopter
 
-Source: https://mint.gg/free-3d-models/civilian-utility-helicopter
-Direct GLB: https://cdn.mint.gg/owned-artifacts/80769d9efcc3690c51e475f02652d5a2f21749a9c55fd21aaeb325c6ef572d02
-License: CC0 1.0 Universal, as stated on the model page. The model is a static mesh with embedded textures.
-
-All models are downloaded during the Android build and bundled into the APK, so the installed game can use them offline.
+Source: https://www.innerscene.com/tools/library/3d-parts/helicopter-medium-utility-on-wheels-766e0013
+GLB download endpoint: https://www.innerscene.com/api/library/helicopter-medium-utility-on-wheels-766e0013/download
+License: CC0 public domain, including commercial use and redistribution. The model is a textured, real-world-scale GLB.
