@@ -46,6 +46,7 @@ var flying_asset_nodes: Array[Node3D] = []
 var flying_asset_origins: Array[Vector3] = []
 var helicopter_main_rotors: Array[Node3D] = []
 var helicopter_tail_rotors: Array[Node3D] = []
+var imported_environment_model_count := 0
 
 func _ready() -> void:
 	rng.seed = 240517
@@ -58,6 +59,7 @@ func _ready() -> void:
 	# Imported meshes replace the earlier primitive drone and settlement placeholders.
 	_create_imported_environment_assets()
 	_create_helicopter_landing_pads()
+	print("OBA V2 — imported environment model instances: %d" % imported_environment_model_count)
 	# Imported generators and turrets now provide the industrial machinery.
 	_create_shield_fields()
 	_create_grass_fields()
@@ -987,6 +989,7 @@ func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: b
 		collision.shape = shape
 		holder.add_child(collision)
 	add_child(holder)
+	imported_environment_model_count += 1
 	return holder
 
 func _material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
@@ -1301,24 +1304,33 @@ func _create_local_box(parent: Node3D, dimensions: Vector3, local_position: Vect
 
 
 func _load_environment_model(path: String) -> Node3D:
-	if not FileAccess.file_exists(path):
+	# Load the imported Godot scene, not the raw source GLB. The imported
+	# PackedScene is what Godot packages into the Android PCK at export time.
+	if not ResourceLoader.exists(path):
+		push_error("ENVIRONMENT_MODEL_LOAD_FAILURE: imported resource is missing: " + path)
 		return null
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		push_warning("Could not open environment model: " + path)
+	var packed_scene := ResourceLoader.load(path) as PackedScene
+	if packed_scene == null:
+		push_error("ENVIRONMENT_MODEL_LOAD_FAILURE: resource is not an imported PackedScene: " + path)
 		return null
-	var bytes := file.get_buffer(file.get_length())
-	file.close()
-	var document := GLTFDocument.new()
-	var state := GLTFState.new()
-	var import_error := document.append_from_buffer(bytes, path.get_base_dir(), state)
-	if import_error != OK:
-		push_warning("Could not import environment GLB %s: %s" % [path, error_string(import_error)])
+	var instance := packed_scene.instantiate()
+	if not instance is Node3D:
+		push_error("ENVIRONMENT_MODEL_LOAD_FAILURE: imported scene root is not Node3D: " + path)
+		instance.queue_free()
 		return null
-	var imported_scene := document.generate_scene(state)
-	if imported_scene == null:
-		push_warning("Environment GLB generated no scene: " + path)
-	return imported_scene
+	var model := instance as Node3D
+	if _count_environment_meshes(model) == 0:
+		push_error("ENVIRONMENT_MODEL_LOAD_FAILURE: imported scene contains no mesh instances: " + path)
+		model.queue_free()
+		return null
+	return model
+
+
+func _count_environment_meshes(node: Node) -> int:
+	var count := 1 if node is MeshInstance3D and (node as MeshInstance3D).mesh != null else 0
+	for child in node.get_children():
+		count += _count_environment_meshes(child)
+	return count
 
 
 func _collect_model_bounds(node: Node3D, parent_transform: Transform3D) -> AABB:
