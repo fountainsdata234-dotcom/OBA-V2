@@ -34,6 +34,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The legacy "tools" package no longer exists in Google's SDK repository.
+          packages: platform-tools
 
       - name: Install Android SDK packages required by Godot 4.7
         shell: bash
