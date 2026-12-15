@@ -45,10 +45,13 @@ jobs:
             "platform-tools" \
             "build-tools;35.0.1" \
             "platforms;android-35" \
-            "cmdline-tools;latest" \
             "cmake;3.10.2.4988404" \
             "ndk;28.1.13356709"
+          set +o pipefail
           yes | sdkmanager --licenses >/dev/null
+          sdkmanager_status=${PIPESTATUS[1]}
+          set -o pipefail
+          exit "$sdkmanager_status"
 
       - name: Download pinned Godot 4.7.2 editor and export templates
         shell: bash
