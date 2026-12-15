@@ -365,51 +365,55 @@ func _create_road_network() -> void:
 	_add_road(Vector3(0, 0, 75), Vector3(12.0, 0.12, 110.0))
 
 func _add_road(center: Vector3, dimensions: Vector3) -> void:
-	# Roads are generated as terrain-conforming ribbons. Their collision is
-	# generated from the same mesh, so there are no floating slabs or gaps.
+	# Asphalt is tessellated both along and across the road so every vertex
+	# follows the heightfield. This prevents the road from cutting through
+	# slopes or hovering above them as one broad flat strip.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var is_vertical := dimensions.x < dimensions.z
 	var length := dimensions.z if is_vertical else dimensions.x
 	var width := dimensions.x if is_vertical else dimensions.z
 	var segments := maxi(2, int(ceil(length / 2.5)))
+	var across_segments := maxi(2, int(ceil(width / 1.5)))
 	for i in range(segments):
 		var t0 := float(i) / float(segments)
 		var t1 := float(i + 1) / float(segments)
-		var a: Vector3
-		var b: Vector3
-		var c: Vector3
-		var d: Vector3
-		if is_vertical:
-			var z0 := center.z - length * 0.5 + t0 * length
-			var z1 := center.z - length * 0.5 + t1 * length
-			a = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z0) + 0.11, z0)
-			b = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z1) + 0.11, z1)
-			c = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z0) + 0.11, z0)
-			d = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z1) + 0.11, z1)
-		else:
-			var x0 := center.x - length * 0.5 + t0 * length
-			var x1 := center.x - length * 0.5 + t1 * length
-			a = Vector3(x0, _terrain_height(x0, center.z - width * 0.5) + 0.11, center.z - width * 0.5)
-			b = Vector3(x0, _terrain_height(x0, center.z + width * 0.5) + 0.11, center.z + width * 0.5)
-			c = Vector3(x1, _terrain_height(x1, center.z - width * 0.5) + 0.11, center.z - width * 0.5)
-			d = Vector3(x1, _terrain_height(x1, center.z + width * 0.5) + 0.11, center.z + width * 0.5)
-		surface.add_vertex(a)
-		surface.add_vertex(b)
-		surface.add_vertex(c)
-		surface.add_vertex(c)
-		surface.add_vertex(b)
-		surface.add_vertex(d)
+		for j in range(across_segments):
+			var side0 := -width * 0.5 + float(j) * width / float(across_segments)
+			var side1 := -width * 0.5 + float(j + 1) * width / float(across_segments)
+			var a: Vector3
+			var b: Vector3
+			var c: Vector3
+			var d: Vector3
+			if is_vertical:
+				var z0 := center.z - length * 0.5 + t0 * length
+				var z1 := center.z - length * 0.5 + t1 * length
+				var x0 := center.x + side0
+				var x1 := center.x + side1
+				a = Vector3(x0, _terrain_height(x0, z0) + 0.045, z0)
+				b = Vector3(x0, _terrain_height(x0, z1) + 0.045, z1)
+				c = Vector3(x1, _terrain_height(x1, z0) + 0.045, z0)
+				d = Vector3(x1, _terrain_height(x1, z1) + 0.045, z1)
+			else:
+				var x0 := center.x - length * 0.5 + t0 * length
+				var x1 := center.x - length * 0.5 + t1 * length
+				var z0 := center.z + side0
+				var z1 := center.z + side1
+				a = Vector3(x0, _terrain_height(x0, z0) + 0.045, z0)
+				b = Vector3(x0, _terrain_height(x0, z1) + 0.045, z1)
+				c = Vector3(x1, _terrain_height(x1, z0) + 0.045, z0)
+				d = Vector3(x1, _terrain_height(x1, z1) + 0.045, z1)
+			surface.add_vertex(a)
+			surface.add_vertex(b)
+			surface.add_vertex(c)
+			surface.add_vertex(c)
+			surface.add_vertex(b)
+			surface.add_vertex(d)
 	surface.generate_normals()
-	var road_mesh := surface.commit()
-	# Roads are visual markings only. The continuous HeightMapShape3D
-	# underneath remains the single ground collider. A second concave-triangle
-	# collider here introduced narrow collision seams that could stop the
-	# CharacterBody while its locomotion animation continued.
 	var road_instance := MeshInstance3D.new()
-	road_instance.name = "TerrainFollowingCoalRoad"
-	road_instance.mesh = road_mesh
-	road_instance.material_override = _material(Color(0.075, 0.085, 0.095), 0.86, 0.0)
+	road_instance.name = "TerrainConformingCoalAsphalt"
+	road_instance.mesh = surface.commit()
+	road_instance.material_override = _material(Color(0.10, 0.11, 0.12), 0.88, 0.02)
 	add_child(road_instance)
 	_create_road_surface_details(center, dimensions, is_vertical, length, width)
 
@@ -988,7 +992,7 @@ func _create_road_surface_details(center: Vector3, dimensions: Vector3, is_verti
 		var along := -length * 0.5 + float(dash_index) * 13.0 + 3.2
 		var x := center.x if is_vertical else center.x + along
 		var z := center.z + along if is_vertical else center.z
-		var y := _terrain_height(x, z) + 0.16
+		var y := _terrain_height(x, z) + 0.085
 		var dash_size := Vector3(0.18, 0.035, 4.2) if is_vertical else Vector3(4.2, 0.035, 0.18)
 		_add_box(Vector3(x, y, z), dash_size, Color(0.78, 0.69, 0.39), false)
 
@@ -1009,10 +1013,10 @@ func _add_road_strip(center: Vector3, is_vertical: bool, length: float, road_wid
 			var z1 := center.z - length * 0.5 + t1 * length
 			var x0 := center.x + offset - strip_width * 0.5
 			var x1 := center.x + offset + strip_width * 0.5
-			a = Vector3(x0, _terrain_height(x0, z0) + 0.12, z0)
-			b = Vector3(x0, _terrain_height(x0, z1) + 0.12, z1)
-			c = Vector3(x1, _terrain_height(x1, z0) + 0.12, z0)
-			d = Vector3(x1, _terrain_height(x1, z1) + 0.12, z1)
+			a = Vector3(x0, _terrain_height(x0, z0) + 0.055, z0)
+			b = Vector3(x0, _terrain_height(x0, z1) + 0.055, z1)
+			c = Vector3(x1, _terrain_height(x1, z0) + 0.055, z0)
+			d = Vector3(x1, _terrain_height(x1, z1) + 0.055, z1)
 		else:
 			var x0 := center.x - length * 0.5 + t0 * length
 			var x1 := center.x - length * 0.5 + t1 * length
