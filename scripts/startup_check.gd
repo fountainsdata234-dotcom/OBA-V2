@@ -20,6 +20,7 @@ func _ready() -> void:
 	_create_open_terrain()
 	_create_road_network()
 	_create_landmarks()
+	_create_explorable_building(Vector3(30.0, 0.0, -30.0))
 	_scatter_world_details()
 	_spawn_player()
 	_spawn_hud()
@@ -149,6 +150,69 @@ func _create_landmarks() -> void:
 	_create_outpost(Vector3(58, 0, 54))
 	_create_pyramid(Vector3(112, 0, -132), 36.0, 32.0)
 	_create_city_silhouette(Vector3(-145, 0, -142))
+
+
+func _create_explorable_building(origin: Vector3) -> void:
+	# First fully walkable structure: a compact frontier command post.
+	var ground_y := _terrain_height(origin.x, origin.z)
+	var center := Vector3(origin.x, ground_y, origin.z)
+	var width := 18.0
+	var depth := 14.0
+	var wall_height := 8.0
+	var wall_y := ground_y + wall_height * 0.5
+
+	# Foundation and a continuous interior floor.
+	_add_box(center + Vector3(0, 0.16, 0), Vector3(width + 1.2, 0.32, depth + 1.2), DARK_METAL, true)
+	_add_box(center + Vector3(0, 0.36, 0), Vector3(width, 0.24, depth), METAL, true)
+
+	# Front wall is split around a wide, unobstructed doorway.
+	_add_box(center + Vector3(-5.4, wall_y, -depth * 0.5), Vector3(7.2, wall_height, 0.5), DARK_METAL, true)
+	_add_box(center + Vector3(5.4, wall_y, -depth * 0.5), Vector3(7.2, wall_height, 0.5), DARK_METAL, true)
+	_add_box(center + Vector3(0, ground_y + 7.0, -depth * 0.5), Vector3(3.6, 2.0, 0.5), DARK_METAL, true)
+
+	# Rear and side walls enclose the interior while retaining a clear entrance.
+	_add_box(center + Vector3(0, wall_y, depth * 0.5), Vector3(width, wall_height, 0.5), DARK_METAL, true)
+	_add_box(center + Vector3(-width * 0.5, wall_y, 0), Vector3(0.5, wall_height, depth), DARK_METAL, true)
+	_add_box(center + Vector3(width * 0.5, wall_y, 0), Vector3(0.5, wall_height, depth), DARK_METAL, true)
+
+	# Roof keeps the building visually complete; its underside is lit.
+	_add_box(center + Vector3(0, wall_height + 0.25, 0), Vector3(width + 0.4, 0.5, depth + 0.4), DARK_METAL, true)
+
+	# Reinforced doorway frame and a shallow approach step.
+	_add_box(center + Vector3(-1.95, 2.15, -depth * 0.5 - 0.12), Vector3(0.34, 4.3, 0.55), METAL, true)
+	_add_box(center + Vector3(1.95, 2.15, -depth * 0.5 - 0.12), Vector3(0.34, 4.3, 0.55), METAL, true)
+	_add_box(center + Vector3(0, 4.35, -depth * 0.5 - 0.12), Vector3(4.2, 0.34, 0.55), METAL, true)
+	_add_box(center + Vector3(0, 0.28, -depth * 0.5 - 1.1), Vector3(4.2, 0.36, 2.2), METAL, true)
+
+	# Glowing front windows and side-facing light strips.
+	for window_x in [-6.4, 6.4]:
+		_add_emissive_panel(center + Vector3(window_x, 4.9, -depth * 0.5 - 0.27), Vector3(1.8, 2.0, 0.08), Color(0.08, 0.48, 0.66), Color(0.02, 0.32, 0.58))
+	for side in [-1.0, 1.0]:
+		for window_z in [-3.7, 2.2]:
+			_add_emissive_panel(center + Vector3(side * (width * 0.5 + 0.27), 4.8, window_z), Vector3(0.08, 1.9, 2.1), Color(0.08, 0.48, 0.66), Color(0.02, 0.32, 0.58))
+
+	# Interior console, ceiling strips and low-cost baked-looking point lights.
+	_add_box(center + Vector3(0, 1.15, 4.3), Vector3(5.4, 1.5, 1.0), METAL, true)
+	_add_emissive_panel(center + Vector3(0, 2.05, 3.75), Vector3(3.8, 0.72, 0.08), CYAN, Color(0.02, 0.38, 0.58))
+	for light_x in [-5.5, 5.5]:
+		var ceiling_light := OmniLight3D.new()
+		ceiling_light.position = center + Vector3(light_x, 6.7, 0.0)
+		ceiling_light.light_color = Color(0.18, 0.68, 1.0)
+		ceiling_light.light_energy = 1.1
+		ceiling_light.omni_range = 13.0
+		ceiling_light.shadow_enabled = false
+		add_child(ceiling_light)
+
+	_add_emissive_panel(center + Vector3(0, 7.0, -depth * 0.5 - 0.31), Vector3(5.0, 0.18, 0.08), WARM_LIGHT, Color(0.55, 0.12, 0.025))
+
+
+func _add_emissive_panel(pos: Vector3, dimensions: Vector3, color: Color, glow: Color) -> void:
+	var holder := _add_box(pos, dimensions, color, false)
+	var panel_mesh := holder.get_child(0) as MeshInstance3D
+	var panel_material := _material(color, 0.3, 0.25)
+	panel_material.emission_enabled = true
+	panel_material.emission = glow
+	panel_mesh.material_override = panel_material
 
 func _create_outpost(origin: Vector3) -> void:
 	var base_y := _terrain_height(origin.x, origin.z)
