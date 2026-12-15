@@ -295,7 +295,7 @@ func request_fire() -> void:
 	if not hit.is_empty():
 		target = hit.position
 		impact_normal = hit.normal
-	var muzzle := visual.global_position + Vector3.UP * 1.38 + (-visual.global_transform.basis.z) * 0.62 + visual.global_transform.basis.x * 0.12
+	var muzzle := visual.global_position + Vector3.UP * 1.25 + visual.global_transform.basis.z * 0.62 + visual.global_transform.basis.x * 0.12
 	_spawn_energy_bolt(muzzle, target)
 	if not hit.is_empty():
 		_spawn_impact_spark(target, impact_normal)
