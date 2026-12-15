@@ -115,13 +115,14 @@ jobs:
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-a.glb" -o assets/environment/city-skyscraper-a.glb
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-b.glb" -o assets/environment/city-skyscraper-b.glb
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-c.glb" -o assets/environment/city-skyscraper-c.glb
-          curl --fail --location --retry 3 "https://tevy.dev/models/landing-pad/v2/lod1.glb" -o assets/environment/sci-fi-landing-pad.glb
-          curl --fail --location --retry 3 "https://tevy.dev/models/scifi-hangar/v2/lod1.glb" -o assets/environment/sci-fi-hangar-bay.glb
-          curl --fail --location --retry 3 "https://tevy.dev/models/launch-tower/v1/lod1.glb" -o assets/environment/sci-fi-launch-tower.glb
-          curl --fail --location --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o assets/environment/light-helicopter.glb
-          curl --fail --location --retry 3 "https://tevy.dev/models/scifi-fighter/v1/lod1.glb" -o assets/environment/sci-fi-interceptor.glb
-          curl --fail --location --retry 3 "https://tevy.dev/models/scifi-reactor-room/v2/lod1.glb" -o assets/environment/sci-fi-reactor-room.glb
-          test "$(find assets/environment -name '*.glb' | wc -l)" -eq 24
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largeb.glb" -o assets/environment/sci-fi-hangar-large-b.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-roundb.glb" -o assets/environment/sci-fi-hangar-round-b.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-roundglass.glb" -o assets/environment/sci-fi-hangar-round-glass.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-smalla.glb" -o assets/environment/sci-fi-hangar-small-a.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-platform-large.glb" -o assets/environment/sci-fi-platform-large.glb
+          curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship2.glb" -o assets/environment/sci-fi-scout-ship-b.glb
+          curl --fail --location --retry 3 "https://cdn.mint.gg/owned-artifacts/80769d9efcc3690c51e475f02652d5a2f21749a9c55fd21aaeb325c6ef572d02" -o assets/environment/helicopter-civilian.glb
+          test "$(find assets/environment -name '*.glb' | wc -l)" -eq 25
 
       - name: Import and validate Godot project headlessly
         shell: bash
