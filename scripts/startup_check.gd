@@ -349,14 +349,14 @@ func _create_city_silhouette(origin: Vector3) -> void:
 	var bridge_y := _terrain_height(origin.x, origin.z) + 17.0
 	for side in [-1.0, 1.0]:
 		_add_box(
-			Vector3(origin.x + side * 20.0, bridge_y, origin.z),
-			Vector3(2.2, 1.0, 20.0),
+			Vector3(origin.x, bridge_y, origin.z + side * 30.0),
+			Vector3(20.0, 1.0, 2.2),
 			DARK_METAL,
 			true
 		)
 		_add_emissive_panel(
-			Vector3(origin.x + side * 20.0, bridge_y + 0.56, origin.z),
-			Vector3(1.5, 0.08, 18.0),
+			Vector3(origin.x, bridge_y + 0.56, origin.z + side * 30.0),
+			Vector3(18.0, 0.08, 1.5),
 			CYAN,
 			Color(0.02, 0.38, 0.72)
 		)
