@@ -131,7 +131,7 @@ jobs:
           curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship.glb" -o assets/environment/quaternius/sci-fi-scout-ship.glb
           curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship2.glb" -o assets/environment/quaternius/sci-fi-scout-ship-b.glb
           curl --fail --location --retry 3 "$BASE/sci-fi/q-scifi-ess-enemy-eyedrone.glb" -o assets/environment/quaternius/sci-fi-eye-drone.glb
-          curl --fail --location --retry 3 "https://cdn.mint.gg/owned-artifacts/80769d9efcc3690c51e475f02652d5a2f21749a9c55fd21aaeb325c6ef572d02" -o assets/environment/mint/helicopter-civilian.glb
+          curl --fail --location --retry 3 "https://www.innerscene.com/api/library/helicopter-medium-utility-on-wheels-766e0013/download" -o assets/environment/mint/helicopter-medium-utility.glb
           test "$(find assets/environment -name '*.glb' | wc -l)" -eq 25
           test -s assets/environment/space/Textures/colormap.png
           test -s assets/environment/space-station/Textures/colormap.png
