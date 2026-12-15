@@ -26,6 +26,7 @@ func _draw() -> void:
 	draw_circle(center, joystick_radius, Color(0.65, 0.78, 0.9, 0.17))
 	draw_circle(center, 24, Color(0.8, 0.9, 1.0, 0.45))
 	draw_circle(center + joystick_value * 42.0, 25, Color(0.45, 0.75, 0.95, 0.75))
+
 	jump_button = Rect2(size.x - 112, size.y - 138, 82, 82)
 	sprint_button = Rect2(size.x - 218, size.y - 105, 78, 58)
 	draw_circle(jump_button.get_center(), 40, Color(0.2, 0.65, 0.9, 0.72))
@@ -33,6 +34,7 @@ func _draw() -> void:
 	draw_rect(sprint_button, Color(0.2, 0.35, 0.48, 0.8), true)
 	draw_string(ThemeDB.fallback_font, sprint_button.position + Vector2(12, 36), "RUN", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(24, 34), "OBA V2  •  TRAINING", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.8, 0.91, 1.0, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(size.x - 224, 34), "DRAG RIGHT SIDE TO LOOK", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.72, 0.88, 1.0, 0.68))
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
