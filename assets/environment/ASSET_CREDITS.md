@@ -1,15 +1,26 @@
-# Environment asset credits
+# OBA V2 environment asset credits
 
-The Android build downloads the following original 3D models from the Shooter Asset Library. Its `LICENSE` identifies the Kenney and Quaternius model files as CC0 1.0 public-domain assets, including commercial use and redistribution.
+## Shooter Asset Library — Kenney and Quaternius
 
-Source: https://github.com/Touhid-HZ/shooter-asset-library
-License statement: https://github.com/Touhid-HZ/shooter-asset-library/blob/main/LICENSE
+Source repository: https://github.com/Touhid-HZ/shooter-asset-library
+Pinned source commit: 1009454e3be1490de7e25a14191a3f3248b06a6d
+License: CC0 1.0 (the source repository LICENSE identifies the Kenney and Quaternius models as CC0, including commercial use and redistribution).
 
-Bundled models:
-- Kenney City Industrial Building A, B and C
+Bundled GLB models:
+- Kenney City Industrial Buildings A, B and C
 - Kenney Space Machine Generator and Generator Large
 - Kenney Space Rover
-- Quaternius Spaceship
-- Quaternius Sci-Fi Eye Drone
+- Quaternius Spaceship and Sci-Fi Eye Drone
+- Kenney Space Hangar Large A and Round A
+- Kenney Space Complex Gate and Space Station Double Door
+- Kenney Space Turret Single and Double
+- Kenney Space Cargo Craft
+- Kenney City Commercial Skyscrapers A, B and C
 
-These models are downloaded during the Android workflow and packed into the APK. They are available offline after installation. The workflow pins the source repository to its `main` branch; a later release should pin a specific commit SHA for fully reproducible asset builds.
+## Tevy — Sci-Fi Landing Pad
+
+Source: https://tevy.dev/models/landing-pad
+Pinned model URL: https://tevy.dev/models/landing-pad/v2/lod1.glb
+License: CC0 1.0, as stated on the asset page.
+
+The Android workflow downloads these GLBs before Godot import and bundles them into the APK. Once installed, the models are available offline.
