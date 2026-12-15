@@ -247,6 +247,10 @@ func _spawn_player() -> void:
 	player.position = Vector3(0, _terrain_height(0.0, 12.0) + 1.2, 12)
 
 func _spawn_hud() -> void:
+	# The touch overlay belongs only on Android. On desktop it would cover the
+	# viewport and intercept mouse input used for camera capture/testing.
+	if OS.get_name() != "Android":
+		return
 	var hud := Control.new()
 	hud.name = "MobileHUD"
 	hud.set_script(HUD_SCRIPT)
