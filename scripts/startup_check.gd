@@ -54,9 +54,13 @@ func _setup_environment() -> void:
 func _terrain_height(x: float, z: float) -> float:
 	var broad := sin(x * 0.018) * 2.8 + cos(z * 0.021) * 2.3
 	var detail := sin((x + z) * 0.047) * 0.65 + cos((x - z) * 0.039) * 0.55
+	# Wide, low ridges are part of the terrain heightfield, not floating props.
+	var hill_a := 9.0 * exp(-((x - 128.0) * (x - 128.0) + (z - 62.0) * (z - 62.0)) / 1900.0)
+	var hill_b := 7.0 * exp(-((x + 118.0) * (x + 118.0) + (z + 34.0) * (z + 34.0)) / 1500.0)
+	var hill_c := 11.0 * exp(-((x - 42.0) * (x - 42.0) + (z + 158.0) * (z + 158.0)) / 2300.0)
 	var distance_from_spawn := Vector2(x, z).length()
 	var flatten: float = clampf(distance_from_spawn / 34.0, 0.0, 1.0)
-	return (broad + detail) * flatten
+	return (broad + detail + hill_a + hill_b + hill_c) * flatten
 
 func _create_open_terrain() -> void:
 	var surface := SurfaceTool.new()
@@ -100,19 +104,6 @@ func _create_open_terrain() -> void:
 	terrain_body.add_child(terrain_collision)
 	add_child(terrain_body)
 
-	# Broad, low-poly ridge silhouettes extend the landscape toward the horizon.
-	for i in range(18):
-		var angle := TAU * float(i) / 18.0
-		var distance := rng.randf_range(175.0, 205.0)
-		var ridge := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = 1.0
-		mesh.height = 2.0
-		ridge.mesh = mesh
-		ridge.position = Vector3(cos(angle) * distance, 8.0, sin(angle) * distance)
-		ridge.scale = Vector3(rng.randf_range(18.0, 32.0), rng.randf_range(9.0, 19.0), rng.randf_range(16.0, 28.0))
-		ridge.material_override = _material(Color(0.16, 0.23, 0.24), 1.0, 0.0)
-		add_child(ridge)
 
 func _create_road_network() -> void:
 	_add_road(Vector3(0, 0, -65), Vector3(15, 0.12, 310))
@@ -177,10 +168,37 @@ func _create_city_silhouette(origin: Vector3) -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(width, height, width * 0.8)
 		building.mesh = mesh
-		building.position = origin + Vector3(x_offset, height * 0.5, rng.randf_range(-9.0, 9.0))
+		var building_x := origin.x + x_offset
+		var building_z := origin.z + rng.randf_range(-9.0, 9.0)
+		var ground_y := _terrain_height(building_x, building_z)
+		building.position = Vector3(building_x, ground_y + height * 0.5, building_z)
 		building.material_override = _material(Color(0.10, 0.17, 0.22), 0.82, 0.25)
 		add_child(building)
+		_add_building_windows(building.position, width, height)
 		_add_box(building.position + Vector3(0, height * 0.18, -width * 0.41), Vector3(width * 0.72, 0.18, 0.12), CYAN, false)
+
+func _add_building_windows(center: Vector3, width: float, height: float) -> void:
+	var floors := int(height / 4.2)
+	var columns := 2
+	for floor_index in range(1, floors + 1):
+		for column in range(columns):
+			var x_offset := (float(column) - 0.5) * width * 0.42
+			var y_offset := -height * 0.5 + float(floor_index) * 3.6
+			var pane := _add_box(center + Vector3(x_offset, y_offset, -width * 0.405), Vector3(width * 0.25, 1.45, 0.10), Color(0.10, 0.72, 0.86), false)
+			# Emissive window panels remain visible on low-end mobile hardware.
+			var pane_mesh := pane.get_child(0) as MeshInstance3D
+			var pane_material := _material(Color(0.12, 0.66, 0.82), 0.28, 0.35)
+			pane_material.emission_enabled = true
+			pane_material.emission = Color(0.04, 0.35, 0.55)
+			pane_mesh.material_override = pane_material
+	for side in [-1.0, 1.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = center + Vector3(side * width * 0.36, height * 0.42, -width * 0.5)
+		lamp.light_color = Color(0.10, 0.62, 1.0)
+		lamp.light_energy = 0.7
+		lamp.omni_range = 12.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
 
 func _scatter_world_details() -> void:
 	for i in range(115):
@@ -190,14 +208,15 @@ func _scatter_world_details() -> void:
 			continue
 		if abs(x) < 10.0 and abs(z + 65.0) < 18.0:
 			continue
-		var height := rng.randf_range(0.7, 2.4)
+		var height := rng.randf_range(1.0, 4.2)
 		var rock := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
 		mesh.radius = 1.0
 		mesh.height = 1.6
 		rock.mesh = mesh
-		rock.position = Vector3(x, _terrain_height(x, z) + height * 0.35, z)
-		rock.scale = Vector3(height * 1.3, height * 0.7, height)
+		rock.scale = Vector3(height * 1.55, height * 0.82, height * 1.25)
+		# Seat the lower hemisphere into the sampled ground so rocks look embedded.
+		rock.position = Vector3(x, _terrain_height(x, z) + rock.scale.y * 0.78, z)
 		rock.material_override = _material(Color(0.25, 0.27, 0.24), 1.0, 0.0)
 		add_child(rock)
 
@@ -225,7 +244,7 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	add_child(player)
-	player.position = Vector3(0, _terrain_height(0.0, 12.0) + 0.25, 12)
+	player.position = Vector3(0, _terrain_height(0.0, 12.0) + 1.2, 12)
 
 func _spawn_hud() -> void:
 	var hud := Control.new()
@@ -233,7 +252,7 @@ func _spawn_hud() -> void:
 	hud.set_script(HUD_SCRIPT)
 	get_tree().root.add_child.call_deferred(hud)
 
-func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: bool = false) -> void:
+func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: bool = false) -> Node3D:
 	var holder: Node3D
 	if with_collision:
 		var body := StaticBody3D.new()
@@ -253,6 +272,7 @@ func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: b
 	mesh.material_override = _material(color, 0.68, 0.18)
 	holder.add_child(mesh)
 	add_child(holder)
+	return holder
 
 func _material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
