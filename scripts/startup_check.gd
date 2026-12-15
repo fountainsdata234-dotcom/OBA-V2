@@ -17,6 +17,16 @@ const WINDOW_X_OFFSETS: Array[float] = [-6.4, 6.4]
 const WINDOW_Z_OFFSETS: Array[float] = [-3.7, 2.2]
 const LIGHT_X_OFFSETS: Array[float] = [-5.5, 5.5]
 const TOWER_BELT_LEVELS: Array[float] = [0.24, 0.52, 0.80]
+const SETTLEMENT_PADS: Array[Vector3] = [
+	Vector3(18.0, 0.0, 96.0), Vector3(-92.0, 0.0, 24.0),
+	Vector3(150.0, 0.0, 112.0), Vector3(-168.0, 0.0, 72.0),
+	Vector3(164.0, 0.0, -24.0), Vector3(-94.0, 0.0, -14.0),
+	Vector3(76.0, 0.0, -184.0), Vector3(-18.0, 0.0, 154.0)
+]
+const WRECK_PADS: Array[Vector3] = [
+	Vector3(132.0, 0.0, 28.0), Vector3(-132.0, 0.0, 18.0),
+	Vector3(28.0, 0.0, 174.0), Vector3(-174.0, 0.0, -4.0)
+]
 
 var rng := RandomNumberGenerator.new()
 var patrol_drones: Array[Node3D] = []
@@ -164,19 +174,9 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
 	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
 	height = _blend_flat_site(height, x, z, 92.0, 112.0, 10.0, _raw_terrain_height(92.0, 112.0))
-	var settlement_sites: Array[Vector3] = [
-		Vector3(18.0, 0.0, 96.0), Vector3(-92.0, 0.0, 24.0),
-		Vector3(150.0, 0.0, 112.0), Vector3(-168.0, 0.0, 72.0),
-		Vector3(164.0, 0.0, -24.0), Vector3(-94.0, 0.0, -14.0),
-		Vector3(76.0, 0.0, -184.0), Vector3(-18.0, 0.0, 154.0)
-	]
-	for site in settlement_sites:
+	for site in SETTLEMENT_PADS:
 		height = _blend_flat_site(height, x, z, site.x, site.z, 13.0, _raw_terrain_height(site.x, site.z))
-	var wreck_sites: Array[Vector3] = [
-		Vector3(132.0, 0.0, 28.0), Vector3(-132.0, 0.0, 18.0),
-		Vector3(28.0, 0.0, 174.0), Vector3(-174.0, 0.0, -4.0)
-	]
-	for site in wreck_sites:
+	for site in WRECK_PADS:
 		height = _blend_flat_site(height, x, z, site.x, site.z, 9.0, _raw_terrain_height(site.x, site.z))
 	return height
 
@@ -1325,7 +1325,7 @@ func _place_imported_environment_model(path: String, position: Vector3, target_w
 	var footprint := maxf(bounds.size.x, bounds.size.z)
 	var model_scale := target_width / maxf(footprint, 0.001)
 	model.scale = Vector3.ONE * model_scale
-	model.position.y = -bounds.position.y * model_scale
+	model.position = Vector3(-(bounds.position.x + bounds.size.x * 0.5) * model_scale, -bounds.position.y * model_scale, -(bounds.position.z + bounds.size.z * 0.5) * model_scale)
 	var holder: Node3D = StaticBody3D.new() if collider else Node3D.new()
 	holder.name = path.get_file().get_basename().replace("-", "_").capitalize()
 	holder.position = position
