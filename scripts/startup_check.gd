@@ -173,9 +173,14 @@ func _create_open_terrain() -> void:
 	terrain.name = "OpenWorldTerrain"
 	terrain.mesh = terrain_mesh
 	var terrain_material := StandardMaterial3D.new()
-	terrain_material.albedo_color = TERRAIN_MATERIAL
+	# Vertex colours already contain the complete terrain palette. Multiplying
+	# them by the old dark albedo made the surface muddy and under-lit.
+	terrain_material.albedo_color = Color.WHITE
 	terrain_material.roughness = 1.0
 	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	terrain_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	terrain.material_override = terrain_material
 	add_child(terrain)
 
@@ -206,6 +211,27 @@ func _create_open_terrain() -> void:
 	terrain_body.scale = Vector3(step, step, step)
 	terrain_body.add_child(terrain_collision)
 	add_child(terrain_body)
+
+	# A solid sub-base closes the terrain underside and acts as a final safety
+	# catch beneath the heightfield. Its top remains below the lowest terrain
+	# sample, so it never replaces or flattens the walkable landscape.
+	var terrain_subbase := StaticBody3D.new()
+	terrain_subbase.name = "TerrainSolidSubbase"
+	terrain_subbase.collision_layer = 1
+	terrain_subbase.collision_mask = 1
+	terrain_subbase.position = Vector3(0.0, -11.0, 0.0)
+	var subbase_mesh := MeshInstance3D.new()
+	var subbase_box := BoxMesh.new()
+	subbase_box.size = Vector3(WORLD_SIZE, 1.0, WORLD_SIZE)
+	subbase_mesh.mesh = subbase_box
+	subbase_mesh.material_override = _material(Color(0.16, 0.19, 0.17), 1.0, 0.0)
+	terrain_subbase.add_child(subbase_mesh)
+	var subbase_collision := CollisionShape3D.new()
+	var subbase_shape := BoxShape3D.new()
+	subbase_shape.size = subbase_box.size
+	subbase_collision.shape = subbase_shape
+	terrain_subbase.add_child(subbase_collision)
+	add_child(terrain_subbase)
 
 
 func _create_road_network() -> void:
@@ -598,7 +624,9 @@ func _scatter_world_details() -> void:
 
 		var rock := MeshInstance3D.new()
 		rock.mesh = rock_mesh
-		var rock_material := _material(Color(0.92, 0.90, 0.85), 0.96, 0.0)
+		# Natural dark basalt/stone palette; the previous near-white albedo
+		# washed out the vertex shading and made every rock look chalk-white.
+		var rock_material := _material(Color(0.30, 0.32, 0.30), 0.98, 0.0)
 		rock_material.vertex_color_use_as_albedo = true
 		rock.material_override = rock_material
 		rock_body.add_child(rock)
