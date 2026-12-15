@@ -191,17 +191,17 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 		if is_vertical:
 			var z0 := center.z - length * 0.5 + t0 * length
 			var z1 := center.z - length * 0.5 + t1 * length
-			a = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z0) + 0.075, z0)
-			b = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z1) + 0.075, z1)
-			c = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z0) + 0.075, z0)
-			d = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z1) + 0.075, z1)
+			a = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z0) + 0.018, z0)
+			b = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z1) + 0.018, z1)
+			c = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z0) + 0.018, z0)
+			d = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z1) + 0.018, z1)
 		else:
 			var x0 := center.x - length * 0.5 + t0 * length
 			var x1 := center.x - length * 0.5 + t1 * length
-			a = Vector3(x0, _terrain_height(x0, center.z - width * 0.5) + 0.075, center.z - width * 0.5)
-			b = Vector3(x0, _terrain_height(x0, center.z + width * 0.5) + 0.075, center.z + width * 0.5)
-			c = Vector3(x1, _terrain_height(x1, center.z - width * 0.5) + 0.075, center.z - width * 0.5)
-			d = Vector3(x1, _terrain_height(x1, center.z + width * 0.5) + 0.075, center.z + width * 0.5)
+			a = Vector3(x0, _terrain_height(x0, center.z - width * 0.5) + 0.018, center.z - width * 0.5)
+			b = Vector3(x0, _terrain_height(x0, center.z + width * 0.5) + 0.018, center.z + width * 0.5)
+			c = Vector3(x1, _terrain_height(x1, center.z - width * 0.5) + 0.018, center.z - width * 0.5)
+			d = Vector3(x1, _terrain_height(x1, center.z + width * 0.5) + 0.018, center.z + width * 0.5)
 		surface.add_vertex(a)
 		surface.add_vertex(b)
 		surface.add_vertex(c)
@@ -210,16 +210,15 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 		surface.add_vertex(d)
 	surface.generate_normals()
 	var road_mesh := surface.commit()
-	var road_body := StaticBody3D.new()
-	road_body.name = "TerrainFollowingRoad"
+	# Roads are visual markings only. The continuous HeightMapShape3D
+	# underneath remains the single ground collider. A second concave-triangle
+	# collider here introduced narrow collision seams that could stop the
+	# CharacterBody while its locomotion animation continued.
 	var road_instance := MeshInstance3D.new()
+	road_instance.name = "TerrainFollowingRoadVisual"
 	road_instance.mesh = road_mesh
 	road_instance.material_override = _material(ROAD_MATERIAL, 0.94, 0.04)
-	road_body.add_child(road_instance)
-	var road_collision := CollisionShape3D.new()
-	road_collision.shape = road_mesh.create_trimesh_shape()
-	road_body.add_child(road_collision)
-	add_child(road_body)
+	add_child(road_instance)
 
 func _create_landmarks() -> void:
 	_create_outpost(Vector3(-48, 0, -72))
