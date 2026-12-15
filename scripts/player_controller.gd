@@ -187,7 +187,14 @@ func _physics_process(delta: float) -> void:
 	camera_pivot.rotation.y = look_yaw
 	camera_pivot.rotation.x = look_pitch
 
-	var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	# Read physical keys directly for reliable WASD in the desktop editor.
+	# Keep InputMap as a fallback for remapped keys and controller-style actions.
+	var physical_keyboard := Vector2(
+		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
+		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+	)
+	var mapped_keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var keyboard := physical_keyboard if physical_keyboard.length_squared() > 0.0 else mapped_keyboard
 	var movement := mobile_move if mobile_move.length() > 0.05 else keyboard
 	if not is_on_floor():
 		velocity.y -= gravity * delta
