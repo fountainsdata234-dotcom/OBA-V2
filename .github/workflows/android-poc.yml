@@ -96,6 +96,12 @@ jobs:
           set -o pipefail
           "$GODOT_BIN" --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
 
+      - name: Run headless gameplay smoke test
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path . --quit-after 180 2>&1 | tee godot-runtime.log
+
       - name: Export Android debug APK
         shell: bash
         run: |
@@ -122,6 +128,7 @@ jobs:
           name: oba-v2-build-logs
           path: |
             godot-import.log
+            godot-runtime.log
             godot-export.log
           if-no-files-found: ignore
           retention-days: 7
