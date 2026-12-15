@@ -19,8 +19,22 @@ Bundled models:
 - Kenney City Commercial Skyscrapers A, B and C
 - Quaternius Spaceship 2
 
-## Innerscene — Medium Utility Helicopter
 
-Source: https://www.innerscene.com/tools/library/3d-parts/helicopter-medium-utility-on-wheels-766e0013
-GLB download endpoint: https://www.innerscene.com/api/library/helicopter-medium-utility-on-wheels-766e0013/download
-License: CC0 public domain, including commercial use and redistribution. The model is a textured, real-world-scale GLB.
+## Tevy — Detailed Sci-Fi Environment Assets
+
+Source: https://tevy.dev/models
+License: CC0 1.0, as stated on the individual model pages.
+- Sci-Fi Hangar Bay (v2, LOD1): https://tevy.dev/models/scifi-hangar
+- Launch Tower and Pad (v1, LOD1): https://tevy.dev/models/launch-tower
+- Light Helicopter (v1, LOD1): https://tevy.dev/models/light-helicopter
+- Sci-Fi Interceptor (v1, LOD1): https://tevy.dev/models/scifi-fighter
+- Sci-Fi Reactor Room (v2, LOD1): https://tevy.dev/models/scifi-reactor-room
+- Sci-Fi Landing Pad (v2, LOD1): https://tevy.dev/models/landing-pad
+
+Tevy GLBs are converted during CI to remove unsupported Meshopt and quantization extensions before Godot imports them. The helicopter's main and tail rotor nodes are animated in-game; the hangar blast door is raised at scene startup.
+
+## Kenney Texture Atlases
+
+The required CC0 texture atlases are sourced from the Kenney asset mirror:
+https://github.com/shorepine/kenney
+Pinned source commit: 3694c6879e487c108f55677be7dd2ca75b07cc3b
