@@ -310,6 +310,10 @@ func _spawn_energy_bolt(start: Vector3, finish: Vector3) -> void:
 	sphere.radial_segments = 8
 	sphere.rings = 4
 	bolt.mesh = sphere
+	# Stretch the glowing core along its flight direction so it reads as a
+	# high-energy projectile, not a tiny floating bead.
+	bolt.scale = Vector3(0.78, 0.78, 5.2)
+	bolt.look_at(finish, Vector3.UP)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.12, 0.82, 1.0)
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
