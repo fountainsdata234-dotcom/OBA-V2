@@ -25,6 +25,7 @@ var active_soldier_animation := ""
 var jump_animation_phase := ""
 var jump_animation_timer := 0.0
 var was_grounded := false
+var fire_cooldown := 0.0
 
 const ARMOR := Color(0.075, 0.12, 0.16)
 const ARMOR_LIGHT := Color(0.15, 0.23, 0.28)
@@ -260,6 +261,8 @@ func _apply_look_delta(delta: Vector2, sensitivity: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_look_delta(event.relative, mouse_sensitivity)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		request_fire()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		# Toggle mouse capture so the player can freely look around without
 		# needing to hold the right mouse button continuously.
@@ -275,7 +278,92 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+
+func request_fire() -> void:
+	if fire_cooldown > 0.0 or camera == null:
+		return
+	fire_cooldown = 0.16
+	var viewport_center := get_viewport().get_visible_rect().size * 0.5
+	var ray_origin := camera.project_ray_origin(viewport_center)
+	var ray_direction := camera.project_ray_normal(viewport_center)
+	var ray_end := ray_origin + ray_direction * 180.0
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var target := ray_end
+	var impact_normal := Vector3.UP
+	if not hit.is_empty():
+		target = hit.position
+		impact_normal = hit.normal
+	var muzzle := visual.global_position + Vector3.UP * 1.38 + (-visual.global_transform.basis.z) * 0.62 + visual.global_transform.basis.x * 0.12
+	_spawn_energy_bolt(muzzle, target)
+	if not hit.is_empty():
+		_spawn_impact_spark(target, impact_normal)
+
+
+func _spawn_energy_bolt(start: Vector3, finish: Vector3) -> void:
+	var bolt := MeshInstance3D.new()
+	bolt.name = "PlayerEnergyBolt"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.075
+	sphere.height = 0.15
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	bolt.mesh = sphere
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.12, 0.82, 1.0)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled = true
+	material.emission = Color(0.04, 0.72, 1.0)
+	material.emission_energy_multiplier = 5.0
+	bolt.material_override = material
+	get_tree().current_scene.add_child(bolt)
+	bolt.global_position = start
+	var flash := MeshInstance3D.new()
+	flash.name = "MuzzleFlash"
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.12
+	flash_mesh.height = 0.24
+	flash.mesh = flash_mesh
+	flash.material_override = material.duplicate()
+	get_tree().current_scene.add_child(flash)
+	flash.global_position = start
+	var flash_tween := get_tree().create_tween()
+	flash_tween.tween_property(flash, "scale", Vector3.ZERO, 0.075)
+	flash_tween.tween_callback(Callable(flash, "queue_free"))
+	var travel_time := clampf(start.distance_to(finish) / 190.0, 0.035, 0.42)
+	var tween := get_tree().create_tween()
+	tween.tween_property(bolt, "global_position", finish, travel_time)
+	tween.tween_callback(Callable(bolt, "queue_free"))
+
+
+func _spawn_impact_spark(position: Vector3, normal: Vector3) -> void:
+	var spark := MeshInstance3D.new()
+	spark.name = "EnergyImpactSpark"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.18
+	sphere.height = 0.36
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	spark.mesh = sphere
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.15, 0.78, 1.0, 0.85)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled = true
+	material.emission = Color(0.04, 0.55, 1.0)
+	material.emission_energy_multiplier = 3.5
+	spark.material_override = material
+	get_tree().current_scene.add_child(spark)
+	spark.global_position = position + normal * 0.06
+	var tween := get_tree().create_tween()
+	tween.tween_property(spark, "scale", Vector3(1.8, 1.8, 1.8), 0.10)
+	tween.parallel().tween_property(material, "albedo_color:a", 0.0, 0.12)
+	tween.tween_callback(Callable(spark, "queue_free"))
+
+
 func _physics_process(delta: float) -> void:
+	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	var physical_keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
