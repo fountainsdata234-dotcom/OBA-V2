@@ -4,7 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 
 const WORLD_SIZE := 420.0
-const TERRAIN_CELLS := 180
+const TERRAIN_CELLS := 280
 const TERRAIN_MATERIAL := Color(0.32, 0.36, 0.29)
 const ROAD_MATERIAL := Color(0.12, 0.15, 0.17)
 const DARK_METAL := Color(0.055, 0.085, 0.12)
@@ -606,20 +606,18 @@ func _scatter_world_details() -> void:
 		var rock_yaw := rng.randf_range(0.0, TAU)
 		var contact_y := -INF
 		for vertex in vertices:
-			if vertex.y > -dimensions.y * 0.45:
-				continue
 			var rotated_x := vertex.x * cos(rock_yaw) + vertex.z * sin(rock_yaw)
 			var rotated_z := -vertex.x * sin(rock_yaw) + vertex.z * cos(rock_yaw)
 			contact_y = maxf(contact_y, _terrain_height(x + rotated_x, z + rotated_z) - vertex.y)
 
+		# A terrain-conforming soil/stone transition hides the hard seam at the
+		# base. The rock itself is embedded slightly into the sampled ground.
+		_create_rock_ground_blend(x, z, dimensions)
 		var rock_body := StaticBody3D.new()
 		rock_body.name = "GroundedRock"
 		rock_body.collision_layer = 1
 		rock_body.collision_mask = 1
-		# The lowest perimeter vertices are sampled against the terrain, not
-		# just the terrain height at the rock's centre, so rocks sit correctly
-		# on slopes without visibly hovering or cutting deep into the ground.
-		rock_body.position = Vector3(x, contact_y - 0.015, z)
+		rock_body.position = Vector3(x, contact_y - 0.18, z)
 		rock_body.rotation.y = rock_yaw
 
 		var rock := MeshInstance3D.new()
@@ -642,6 +640,61 @@ func _scatter_world_details() -> void:
 		if Vector2(x, z).length() < 35.0:
 			continue
 		_create_sci_fi_beacon(Vector3(x, _terrain_height(x, z), z))
+
+
+func _create_rock_ground_blend(x: float, z: float, dimensions: Vector3) -> void:
+	# Three terrain-following rings create a soft geological transition around
+	# each rock instead of a floating mesh with a sharp contact edge.
+	var rings := [0.70, 0.92, 1.16]
+	var ring_colors := [
+		Color(0.19, 0.18, 0.15, 1.0),
+		Color(0.25, 0.24, 0.19, 1.0),
+		Color(0.34, 0.38, 0.29, 1.0)
+	]
+	var segments := 20
+	var patch := MeshInstance3D.new()
+	patch.name = "RockGroundBlend"
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring_index in range(rings.size() - 1):
+		for segment in range(segments):
+			var a0 := TAU * float(segment) / float(segments)
+			var a1 := TAU * float(segment + 1) / float(segments)
+			var inner_r := rings[ring_index]
+			var outer_r := rings[ring_index + 1]
+			var points := [
+				Vector2(cos(a0) * dimensions.x * inner_r, sin(a0) * dimensions.z * inner_r),
+				Vector2(cos(a1) * dimensions.x * inner_r, sin(a1) * dimensions.z * inner_r),
+				Vector2(cos(a0) * dimensions.x * outer_r, sin(a0) * dimensions.z * outer_r),
+				Vector2(cos(a1) * dimensions.x * outer_r, sin(a1) * dimensions.z * outer_r)
+			]
+			var local_points: Array[Vector3] = []
+			for point in points:
+				local_points.append(Vector3(point.x, _terrain_height(x + point.x, z + point.y) + 0.025, point.y))
+			var inner_color: Color = ring_colors[ring_index]
+			var outer_color: Color = ring_colors[ring_index + 1]
+			surface.set_color(inner_color)
+			surface.add_vertex(local_points[0])
+			surface.set_color(inner_color)
+			surface.add_vertex(local_points[1])
+			surface.set_color(outer_color)
+			surface.add_vertex(local_points[2])
+			surface.set_color(outer_color)
+			surface.add_vertex(local_points[2])
+			surface.set_color(inner_color)
+			surface.add_vertex(local_points[1])
+			surface.set_color(outer_color)
+			surface.add_vertex(local_points[3])
+	surface.generate_normals()
+	patch.mesh = surface.commit()
+	var blend_material := StandardMaterial3D.new()
+	blend_material.albedo_color = Color.WHITE
+	blend_material.vertex_color_use_as_albedo = true
+	blend_material.roughness = 1.0
+	blend_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	patch.material_override = blend_material
+	patch.position = Vector3(x, 0.0, z)
+	add_child(patch)
 
 func _create_sci_fi_beacon(origin: Vector3) -> void:
 	var beacon := StaticBody3D.new()
