@@ -44,6 +44,8 @@ var shield_materials: Array[StandardMaterial3D] = []
 var animated_fans: Array[Node3D] = []
 var flying_asset_nodes: Array[Node3D] = []
 var flying_asset_origins: Array[Vector3] = []
+var helicopter_main_rotors: Array[Node3D] = []
+var helicopter_tail_rotors: Array[Node3D] = []
 
 func _ready() -> void:
 	rng.seed = 240517
@@ -93,6 +95,10 @@ func _process(delta: float) -> void:
 		material.emission_energy_multiplier = 0.55 + pulse * 0.55
 	for fan in animated_fans:
 		fan.rotation.y += delta * 1.8
+	for rotor in helicopter_main_rotors:
+		rotor.rotation.y += delta * 28.0
+	for rotor in helicopter_tail_rotors:
+		rotor.rotation.x += delta * 24.0
 	for i in range(flying_asset_nodes.size()):
 		var craft := flying_asset_nodes[i]
 		var origin := flying_asset_origins[i]
@@ -162,7 +168,7 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, 58.0, 54.0, 32.0, _raw_terrain_height(58.0, 54.0))
 	height = _blend_flat_site(height, x, z, -145.0, -142.0, 58.0, _raw_terrain_height(-145.0, -142.0))
 	height = _blend_flat_site(height, x, z, 112.0, -132.0, 39.0, _raw_terrain_height(112.0, -132.0))
-	height = _blend_flat_site(height, x, z, 30.0, -30.0, 39.0, _raw_terrain_height(30.0, -30.0))
+	height = _blend_flat_site(height, x, z, 30.0, -30.0, 54.0, _raw_terrain_height(30.0, -30.0))
 	height = _blend_flat_site(height, x, z, -132.0, 88.0, 18.0, _raw_terrain_height(-132.0, 88.0))
 	height = _blend_flat_site(height, x, z, 138.0, 132.0, 19.0, _raw_terrain_height(138.0, 132.0))
 	height = _blend_flat_site(height, x, z, 166.0, -96.0, 18.0, _raw_terrain_height(166.0, -96.0))
@@ -170,6 +176,8 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, -118.0, -170.0, 24.0, _raw_terrain_height(-118.0, -170.0))
 	height = _blend_flat_site(height, x, z, -145.0, -108.0, 24.0, _raw_terrain_height(-145.0, -108.0))
 	height = _blend_flat_site(height, x, z, 105.0, 50.0, 22.0, _raw_terrain_height(105.0, 50.0))
+	height = _blend_flat_site(height, x, z, -160.0, 145.0, 44.0, _raw_terrain_height(-160.0, 145.0))
+	height = _blend_flat_site(height, x, z, 80.0, 155.0, 20.0, _raw_terrain_height(80.0, 155.0))
 	height = _blend_flat_site(height, x, z, -90.0, 145.0, 22.0, _raw_terrain_height(-90.0, 145.0))
 	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
 	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
@@ -1343,14 +1351,19 @@ func _place_imported_environment_model(path: String, position: Vector3, target_w
 
 func _create_major_sci_fi_complex() -> void:
 	var hangar_y := _terrain_height(30.0, -30.0)
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-a.glb", Vector3(30.0, hangar_y, -30.0), 58.0, deg_to_rad(180.0), false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-gate-complex.glb", Vector3(30.0, hangar_y, -61.0), 18.0, deg_to_rad(180.0), false)
-	_place_imported_environment_model("res://assets/environment/sci-fi-door-double.glb", Vector3(30.0, hangar_y + 1.0, -57.0), 8.0, deg_to_rad(180.0), false)
+	# Detailed sci-fi hangar bay with its own blast door, gantry and refuelling arms.
+	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-bay.glb", Vector3(30.0, hangar_y, -30.0), 52.0, deg_to_rad(180.0), false)
+	# Secondary hangars make the base read as an actual aircraft facility.
 	var remote_hangar_y := _terrain_height(100.0, 40.0)
-	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-round-a.glb", Vector3(100.0, remote_hangar_y, 40.0), 39.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-large-a.glb", Vector3(100.0, remote_hangar_y, 40.0), 40.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/sci-fi-hangar-round-a.glb", Vector3(-70.0, _terrain_height(-70.0, 112.0), 112.0), 34.0, deg_to_rad(90.0), false)
 	_place_imported_environment_model("res://assets/environment/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
 	_place_imported_environment_model("res://assets/environment/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
 	_place_imported_environment_model("res://assets/environment/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
+	# A full-size launch gantry gives the distant skyline a massive sci-fi landmark.
+	_place_imported_environment_model("res://assets/environment/sci-fi-launch-tower.glb", Vector3(-160.0, _terrain_height(-160.0, 145.0), 145.0), 58.0, deg_to_rad(24.0), true)
+	# A separate reactor hall acts as another recognisable industrial destination.
+	_place_imported_environment_model("res://assets/environment/sci-fi-reactor-room.glb", Vector3(80.0, _terrain_height(80.0, 155.0), 155.0), 24.0, deg_to_rad(-12.0), true)
 
 
 func _create_imported_environment_assets() -> void:
@@ -1370,10 +1383,26 @@ func _create_imported_environment_assets() -> void:
 	if cargo != null:
 		flying_asset_nodes.append(cargo)
 		flying_asset_origins.append(cargo.position)
+	var fighter := _place_imported_environment_model("res://assets/environment/sci-fi-interceptor.glb", Vector3(145.0, 42.0, -52.0), 12.0, deg_to_rad(155.0), false)
+	if fighter != null:
+		flying_asset_nodes.append(fighter)
+		flying_asset_origins.append(fighter.position)
 	var drone := _place_imported_environment_model("res://assets/environment/sci-fi-eye-drone.glb", Vector3(-24.0, 27.0, 92.0), 3.0, deg_to_rad(40.0), false)
 	if drone != null:
 		flying_asset_nodes.append(drone)
 		flying_asset_origins.append(drone.position)
+
+
+func _collect_helicopter_rotors(node: Node3D) -> void:
+	for child in node.get_children():
+		if child is Node3D:
+			var rotor_node := child as Node3D
+			var node_name := rotor_node.name.to_lower()
+			if node_name.contains("main_rotor"):
+				helicopter_main_rotors.append(rotor_node)
+			elif node_name.contains("tail_rotor"):
+				helicopter_tail_rotors.append(rotor_node)
+			_collect_helicopter_rotors(rotor_node)
 
 
 func _create_helicopter_landing_pads() -> void:
@@ -1381,6 +1410,13 @@ func _create_helicopter_landing_pads() -> void:
 	var pad_b_y := _terrain_height(-90.0, 145.0)
 	_place_imported_environment_model("res://assets/environment/sci-fi-landing-pad.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
 	_place_imported_environment_model("res://assets/environment/sci-fi-landing-pad.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
+	var helicopter := _place_imported_environment_model("res://assets/environment/light-helicopter.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 11.0, deg_to_rad(90.0), false)
+	if helicopter != null:
+		_collect_helicopter_rotors(helicopter)
+	var shuttle := _place_imported_environment_model("res://assets/environment/sci-fi-interceptor.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(180.0), false)
+	if shuttle != null:
+		# Parked aircraft remains static on the second pad.
+		pass
 	for center in [Vector3(105.0, pad_a_y, 50.0), Vector3(-90.0, pad_b_y, 145.0)]:
 		for light_index in range(8):
 			var angle := float(light_index) * TAU / 8.0
