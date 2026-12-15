@@ -200,7 +200,6 @@ func _create_open_terrain() -> void:
 	heightmap.map_data = height_samples
 	var terrain_collision := CollisionShape3D.new()
 	terrain_collision.shape = heightmap
-	terrain_collision.margin = 0.02
 	# GodotPhysics3D does not support non-uniformly scaled heightmaps.
 	# Keep X/Y/Z scale uniform and pre-scale the height samples above.
 	# The old (step, 1, step) scale made the visible ground and collider disagree.
@@ -402,7 +401,6 @@ func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
 	var pyramid_collision := CollisionShape3D.new()
 	pyramid_collision.shape = pyramid_mesh.create_convex_shape(true, false)
 	pyramid_collision.rotation.y = deg_to_rad(45.0)
-	pyramid_collision.margin = 0.02
 	pyramid_body.add_child(pyramid_collision)
 	add_child(pyramid_body)
 	_add_box(Vector3(origin.x, base_y + 0.25, origin.z), Vector3(width + 5.0, 0.5, width + 5.0), DARK_METAL, true)
@@ -607,7 +605,6 @@ func _scatter_world_details() -> void:
 
 		var rock_collision := CollisionShape3D.new()
 		rock_collision.shape = rock_mesh.create_convex_shape(true, false)
-		rock_collision.margin = 0.015
 		rock_body.add_child(rock_collision)
 		add_child(rock_body)
 
@@ -655,7 +652,6 @@ func _create_patrol_drone(center: Vector3, phase: float) -> void:
 	var drone_shape := SphereShape3D.new()
 	drone_shape.radius = 0.82
 	drone_collision.shape = drone_shape
-	drone_collision.margin = 0.02
 	drone.add_child(drone_collision)
 	add_child(drone)
 	var body := MeshInstance3D.new()
