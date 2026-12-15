@@ -548,7 +548,6 @@ func _scatter_world_details() -> void:
 		var arrays: Array = sphere.get_mesh_arrays()
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var colors := PackedColorArray()
-		var lowest_y := INF
 		for vertex_index in range(vertices.size()):
 			var vertex: Vector3 = vertices[vertex_index]
 			# A deterministic directional distortion creates broken rock planes
@@ -560,20 +559,44 @@ func _scatter_world_details() -> void:
 				vertex.z * dimensions.z * facet_noise
 			)
 			vertices[vertex_index] = vertex
-			lowest_y = minf(lowest_y, vertex.y)
 			var shade := 0.88 + 0.12 * sin(float(vertex_index) * 2.17)
 			colors.append(Color(shade, shade * 0.99, shade * 0.94, 1.0))
 		arrays[Mesh.ARRAY_VERTEX] = vertices
-		arrays[Mesh.ARRAY_COLOR] = colors
-		var rock_mesh := ArrayMesh.new()
-		rock_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+		# Rebuild the distorted surface and recalculate its normals so the rock
+		# facets catch light correctly instead of retaining sphere normals.
+		var rock_surface := SurfaceTool.new()
+		rock_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rock_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		if rock_indices.is_empty():
+			for vertex_index in range(vertices.size()):
+				rock_surface.set_color(colors[vertex_index])
+				rock_surface.add_vertex(vertices[vertex_index])
+		else:
+			for vertex_index in rock_indices:
+				rock_surface.set_color(colors[vertex_index])
+				rock_surface.add_vertex(vertices[vertex_index])
+		rock_surface.generate_normals()
+		var rock_mesh := rock_surface.commit()
+
+		var rock_yaw := rng.randf_range(0.0, TAU)
+		var contact_y := -INF
+		for vertex in vertices:
+			if vertex.y > -dimensions.y * 0.45:
+				continue
+			var rotated_x := vertex.x * cos(rock_yaw) + vertex.z * sin(rock_yaw)
+			var rotated_z := -vertex.x * sin(rock_yaw) + vertex.z * cos(rock_yaw)
+			contact_y = maxf(contact_y, _terrain_height(x + rotated_x, z + rotated_z) - vertex.y)
 
 		var rock_body := StaticBody3D.new()
 		rock_body.name = "GroundedRock"
 		rock_body.collision_layer = 1
 		rock_body.collision_mask = 1
-		rock_body.position = Vector3(x, _terrain_height(x, z) - lowest_y - 0.015, z)
-		rock_body.rotation.y = rng.randf_range(0.0, TAU)
+		# The lowest perimeter vertices are sampled against the terrain, not
+		# just the terrain height at the rock's centre, so rocks sit correctly
+		# on slopes without visibly hovering or cutting deep into the ground.
+		rock_body.position = Vector3(x, contact_y - 0.015, z)
+		rock_body.rotation.y = rock_yaw
 
 		var rock := MeshInstance3D.new()
 		rock.mesh = rock_mesh
