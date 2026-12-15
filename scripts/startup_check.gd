@@ -168,26 +168,26 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, 58.0, 54.0, 32.0, _raw_terrain_height(58.0, 54.0))
 	height = _blend_flat_site(height, x, z, -145.0, -142.0, 58.0, _raw_terrain_height(-145.0, -142.0))
 	height = _blend_flat_site(height, x, z, 112.0, -132.0, 39.0, _raw_terrain_height(112.0, -132.0))
-	height = _blend_flat_site(height, x, z, 30.0, -30.0, 54.0, _raw_terrain_height(30.0, -30.0))
-	height = _blend_flat_site(height, x, z, 30.0, -86.0, 18.0, _raw_terrain_height(30.0, -86.0))
-	height = _blend_flat_site(height, x, z, -132.0, 88.0, 18.0, _raw_terrain_height(-132.0, 88.0))
-	height = _blend_flat_site(height, x, z, 138.0, 132.0, 19.0, _raw_terrain_height(138.0, 132.0))
-	height = _blend_flat_site(height, x, z, 166.0, -96.0, 18.0, _raw_terrain_height(166.0, -96.0))
-	height = _blend_flat_site(height, x, z, -165.0, -170.0, 24.0, _raw_terrain_height(-165.0, -170.0))
-	height = _blend_flat_site(height, x, z, -118.0, -170.0, 24.0, _raw_terrain_height(-118.0, -170.0))
-	height = _blend_flat_site(height, x, z, -145.0, -108.0, 24.0, _raw_terrain_height(-145.0, -108.0))
-	height = _blend_flat_site(height, x, z, 105.0, 50.0, 22.0, _raw_terrain_height(105.0, 50.0))
-	height = _blend_flat_site(height, x, z, -160.0, 145.0, 44.0, _raw_terrain_height(-160.0, 145.0))
-	height = _blend_flat_site(height, x, z, 80.0, 155.0, 20.0, _raw_terrain_height(80.0, 155.0))
-	height = _blend_flat_site(height, x, z, -90.0, 145.0, 22.0, _raw_terrain_height(-90.0, 145.0))
-	height = _blend_flat_site(height, x, z, -70.0, 112.0, 24.0, _raw_terrain_height(-70.0, 112.0))
+	height = _blend_flat_site(height, x, z, 30.0, -30.0, 66.0, _raw_terrain_height(30.0, -30.0))
+	height = _blend_flat_site(height, x, z, 30.0, -86.0, 22.0, _raw_terrain_height(30.0, -86.0))
+	height = _blend_flat_site(height, x, z, -132.0, 88.0, 21.0, _raw_terrain_height(-132.0, 88.0))
+	height = _blend_flat_site(height, x, z, 138.0, 132.0, 22.0, _raw_terrain_height(138.0, 132.0))
+	height = _blend_flat_site(height, x, z, 166.0, -96.0, 21.0, _raw_terrain_height(166.0, -96.0))
+	height = _blend_flat_site(height, x, z, -165.0, -170.0, 32.0, _raw_terrain_height(-165.0, -170.0))
+	height = _blend_flat_site(height, x, z, -118.0, -170.0, 34.0, _raw_terrain_height(-118.0, -170.0))
+	height = _blend_flat_site(height, x, z, -145.0, -108.0, 32.0, _raw_terrain_height(-145.0, -108.0))
+	height = _blend_flat_site(height, x, z, 105.0, 50.0, 34.0, _raw_terrain_height(105.0, 50.0))
+	height = _blend_flat_site(height, x, z, -160.0, 145.0, 64.0, _raw_terrain_height(-160.0, 145.0))
+	height = _blend_flat_site(height, x, z, 80.0, 155.0, 24.0, _raw_terrain_height(80.0, 155.0))
+	height = _blend_flat_site(height, x, z, -90.0, 145.0, 34.0, _raw_terrain_height(-90.0, 145.0))
+	height = _blend_flat_site(height, x, z, -70.0, 112.0, 34.0, _raw_terrain_height(-70.0, 112.0))
 	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
 	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
 	height = _blend_flat_site(height, x, z, 92.0, 112.0, 10.0, _raw_terrain_height(92.0, 112.0))
 	for site in SETTLEMENT_PADS:
-		height = _blend_flat_site(height, x, z, site.x, site.z, 13.0, _raw_terrain_height(site.x, site.z))
+		height = _blend_flat_site(height, x, z, site.x, site.z, 15.0, _raw_terrain_height(site.x, site.z))
 	for site in WRECK_PADS:
-		height = _blend_flat_site(height, x, z, site.x, site.z, 9.0, _raw_terrain_height(site.x, site.z))
+		height = _blend_flat_site(height, x, z, site.x, site.z, 11.0, _raw_terrain_height(site.x, site.z))
 	return height
 
 func _blend_flat_site(height: float, x: float, z: float, center_x: float, center_z: float, radius: float, target_y: float) -> float:
@@ -373,7 +373,7 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 	var is_vertical := dimensions.x < dimensions.z
 	var length := dimensions.z if is_vertical else dimensions.x
 	var width := dimensions.x if is_vertical else dimensions.z
-	var segments := maxi(2, int(ceil(length / 2.5)))
+	var segments := maxi(2, int(ceil(length / 1.5)))
 	var across_segments := maxi(2, int(ceil(width / 1.5)))
 	for i in range(segments):
 		var t0 := float(i) / float(segments)
