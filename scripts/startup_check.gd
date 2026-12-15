@@ -24,6 +24,14 @@ var patrol_centers: Array[Vector3] = []
 var patrol_phases: Array[float] = []
 var patrol_rotors: Array[Array] = []
 var drone_clock := 0.0
+var cloud_nodes: Array[Node3D] = []
+var cloud_speeds: Array[float] = []
+var bird_groups: Array[Node3D] = []
+var bird_wings: Array[Array] = []
+var bird_clock := 0.0
+var shield_meshes: Array[MeshInstance3D] = []
+var shield_materials: Array[StandardMaterial3D] = []
+var animated_fans: Array[Node3D] = []
 
 func _ready() -> void:
 	rng.seed = 240517
@@ -34,6 +42,12 @@ func _ready() -> void:
 	_create_explorable_building(Vector3(30.0, 0.0, -30.0))
 	_scatter_world_details()
 	_create_patrol_drones()
+	_create_small_settlements()
+	_create_ruined_machinery()
+	_create_shield_fields()
+	_create_grass_fields()
+	_create_cloud_layers()
+	_create_bird_flocks()
 	_spawn_player()
 	_spawn_hud()
 	print("OBA V2 — open-world frontier loaded.")
@@ -42,6 +56,29 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	drone_clock += delta
+	bird_clock += delta
+	for i in range(cloud_nodes.size()):
+		var cloud := cloud_nodes[i]
+		cloud.position.x += cloud_speeds[i] * delta
+		if cloud.position.x > 260.0:
+			cloud.position.x = -260.0
+	for i in range(bird_groups.size()):
+		var flock := bird_groups[i]
+		var phase := bird_clock * 0.34 + float(i) * 1.7
+		flock.position.x += cos(phase) * delta * 2.2
+		flock.position.z += sin(phase) * delta * 2.2
+		for wing_pair in bird_wings[i]:
+			var wings := wing_pair as Array
+			var flap := sin(bird_clock * 7.0 + float(i)) * 0.42
+			(wings[0] as Node3D).rotation.z = flap
+			(wings[1] as Node3D).rotation.z = -flap
+	for i in range(shield_materials.size()):
+		var pulse := 0.5 + 0.5 * sin(drone_clock * 1.3 + float(i))
+		var material := shield_materials[i]
+		material.albedo_color.a = 0.075 + pulse * 0.045
+		material.emission_energy_multiplier = 0.55 + pulse * 0.55
+	for fan in animated_fans:
+		fan.rotation.y += delta * 1.8
 	for i in range(patrol_drones.size()):
 		var drone: Node3D = patrol_drones[i]
 		var center: Vector3 = patrol_centers[i]
@@ -121,7 +158,11 @@ func _terrain_color(height: float, x: float, z: float) -> Color:
 	var variation := sin(x * 0.11 + z * 0.07) * 0.035 + cos(z * 0.13 - x * 0.04) * 0.025
 	var slope_tint := clampf(abs(height) / 18.0, 0.0, 0.12)
 	var base := Color(0.34, 0.39, 0.29)
-	if height > 7.0:
+	if _is_dry_zone(x, z):
+		base = Color(0.48, 0.39, 0.25)
+	elif _is_grass_zone(x, z):
+		base = Color(0.25, 0.36, 0.22)
+	if height > 7.0 and not _is_dry_zone(x, z):
 		base = Color(0.39, 0.37, 0.31)
 	elif height < -2.0:
 		base = Color(0.28, 0.33, 0.27)
@@ -321,10 +362,11 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 	# collider here introduced narrow collision seams that could stop the
 	# CharacterBody while its locomotion animation continued.
 	var road_instance := MeshInstance3D.new()
-	road_instance.name = "TerrainFollowingRoadVisual"
+	road_instance.name = "TerrainFollowingCoalRoad"
 	road_instance.mesh = road_mesh
-	road_instance.material_override = _material(ROAD_MATERIAL, 0.94, 0.04)
+	road_instance.material_override = _material(Color(0.055, 0.061, 0.066), 0.98, 0.0)
 	add_child(road_instance)
+	_create_road_surface_details(center, dimensions, is_vertical, length, width)
 
 func _create_landmarks() -> void:
 	_create_outpost(Vector3(-48, 0, -72))
@@ -880,3 +922,299 @@ func _material(color: Color, roughness: float, metallic: float) -> StandardMater
 	material.roughness = roughness
 	material.metallic = metallic
 	return material
+
+
+func _is_dry_zone(x: float, z: float) -> bool:
+	return Vector2(x - 112.0, z - 88.0).length() < 48.0 or Vector2(x + 112.0, z - 92.0).length() < 34.0 or Vector2(x - 160.0, z + 65.0).length() < 30.0
+
+
+func _is_grass_zone(x: float, z: float) -> bool:
+	return Vector2(x + 96.0, z - 34.0).length() < 43.0 or Vector2(x - 84.0, z - 118.0).length() < 36.0 or Vector2(x - 158.0, z - 12.0).length() < 28.0
+
+
+func _create_road_surface_details(center: Vector3, dimensions: Vector3, is_vertical: bool, length: float, width: float) -> void:
+	# Continuous pale shoulders and reflective edge lines make the road read as
+	# a built coal-asphalt route rather than a floating dark rectangle.
+	for side in [-1.0, 1.0]:
+		_add_road_strip(center, is_vertical, length, width, side * width * 0.46, 0.42, Color(0.20, 0.21, 0.20))
+		_add_road_strip(center, is_vertical, length, width, side * width * 0.405, 0.13, Color(0.56, 0.55, 0.43))
+	var dash_count := int(length / 13.0)
+	for dash_index in range(dash_count):
+		var along := -length * 0.5 + float(dash_index) * 13.0 + 3.2
+		var x := center.x if is_vertical else center.x + along
+		var z := center.z + along if is_vertical else center.z
+		var y := _terrain_height(x, z) + 0.055
+		var dash_size := Vector3(0.18, 0.035, 4.2) if is_vertical else Vector3(4.2, 0.035, 0.18)
+		_add_box(Vector3(x, y, z), dash_size, Color(0.78, 0.69, 0.39), false)
+
+
+func _add_road_strip(center: Vector3, is_vertical: bool, length: float, road_width: float, offset: float, strip_width: float, color: Color) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := maxi(2, int(ceil(length / 3.0)))
+	for i in range(segments):
+		var t0 := float(i) / float(segments)
+		var t1 := float(i + 1) / float(segments)
+		var a: Vector3
+		var b: Vector3
+		var c: Vector3
+		var d: Vector3
+		if is_vertical:
+			var z0 := center.z - length * 0.5 + t0 * length
+			var z1 := center.z - length * 0.5 + t1 * length
+			var x0 := center.x + offset - strip_width * 0.5
+			var x1 := center.x + offset + strip_width * 0.5
+			a = Vector3(x0, _terrain_height(x0, z0) + 0.035, z0)
+			b = Vector3(x0, _terrain_height(x0, z1) + 0.035, z1)
+			c = Vector3(x1, _terrain_height(x1, z0) + 0.035, z0)
+			d = Vector3(x1, _terrain_height(x1, z1) + 0.035, z1)
+		else:
+			var x0 := center.x - length * 0.5 + t0 * length
+			var x1 := center.x - length * 0.5 + t1 * length
+			var z0 := center.z + offset - strip_width * 0.5
+			var z1 := center.z + offset + strip_width * 0.5
+			a = Vector3(x0, _terrain_height(x0, z0) + 0.035, z0)
+			b = Vector3(x0, _terrain_height(x0, z1) + 0.035, z1)
+			c = Vector3(x1, _terrain_height(x1, z0) + 0.035, z0)
+			d = Vector3(x1, _terrain_height(x1, z1) + 0.035, z1)
+		surface.add_vertex(a)
+		surface.add_vertex(b)
+		surface.add_vertex(c)
+		surface.add_vertex(c)
+		surface.add_vertex(b)
+		surface.add_vertex(d)
+	surface.generate_normals()
+	var edge := MeshInstance3D.new()
+	edge.mesh = surface.commit()
+	edge.material_override = _material(color, 1.0, 0.0)
+	add_child(edge)
+
+
+func _create_small_settlements() -> void:
+	var sites := [
+		Vector3(18.0, 0.0, 96.0), Vector3(-92.0, 0.0, 24.0),
+		Vector3(150.0, 0.0, 112.0), Vector3(-168.0, 0.0, 72.0),
+		Vector3(164.0, 0.0, -24.0), Vector3(-94.0, 0.0, -14.0),
+		Vector3(76.0, 0.0, -184.0), Vector3(-18.0, 0.0, 154.0)
+	]
+	for i in range(sites.size()):
+		_create_lowrise_facility(sites[i], 12.0 + float(i % 3) * 2.0, 10.0 + float(i % 2) * 3.0, 5.5 + float(i % 4) * 1.0, i)
+
+
+func _create_lowrise_facility(origin: Vector3, width: float, depth: float, height: float, style: int) -> void:
+	var ground_y := _terrain_height(origin.x, origin.z)
+	var center := Vector3(origin.x, ground_y, origin.z)
+	var shell := Color(0.075, 0.105, 0.125) if style % 2 == 0 else Color(0.16, 0.18, 0.17)
+	var accent := CYAN if style % 3 != 0 else WARM_LIGHT
+	_add_box(center + Vector3(0.0, 0.22, 0.0), Vector3(width + 1.4, 0.44, depth + 1.4), DARK_METAL, true)
+	_add_box(center + Vector3(0.0, height * 0.5 + 0.44, 0.0), Vector3(width, height, depth), shell, true)
+	_add_box(center + Vector3(0.0, height + 0.62, 0.0), Vector3(width + 1.2, 0.34, depth + 1.2), METAL, true)
+	# Deep recessed entrance, broad window bands and side service panels.
+	_add_box(center + Vector3(0.0, 1.45, -depth * 0.5 - 0.035), Vector3(2.4, 2.9, 0.10), Color(0.012, 0.025, 0.034), false)
+	_add_emissive_panel(center + Vector3(0.0, 1.6, -depth * 0.5 - 0.10), Vector3(0.16, 2.5, 0.08), accent, accent * 0.65)
+	for side in [-1.0, 1.0]:
+		_add_emissive_panel(center + Vector3(side * width * 0.29, height * 0.62, -depth * 0.5 - 0.08), Vector3(width * 0.22, 0.85, 0.10), Color(0.07, 0.38, 0.53), Color(0.02, 0.22, 0.42))
+		_add_box(center + Vector3(side * (width * 0.5 + 0.22), height * 0.52, 0.0), Vector3(0.42, height * 0.9, depth * 0.78), METAL, false)
+	# Roof machinery, exhaust stacks and a raised service walkway.
+	for vent_index in range(2):
+		var vent_x := -width * 0.26 + float(vent_index) * width * 0.52
+		_add_box(center + Vector3(vent_x, height + 1.0, 1.6), Vector3(2.0, 0.7, 2.1), DARK_METAL, false)
+		for fin in range(4):
+			_add_box(center + Vector3(vent_x, height + 1.25 + float(fin) * 0.12, 0.75), Vector3(1.65, 0.045, 0.08), METAL, false)
+	_add_box(center + Vector3(0.0, height + 0.9, depth * 0.5 + 1.3), Vector3(width * 0.72, 0.16, 2.2), DARK_METAL, false)
+	var mast := MeshInstance3D.new()
+	var mast_mesh := CylinderMesh.new()
+	mast_mesh.top_radius = 0.035
+	mast_mesh.bottom_radius = 0.08
+	mast_mesh.height = 2.2
+	mast.mesh = mast_mesh
+	mast.position = center + Vector3(width * 0.34, height + 1.9, depth * 0.3)
+	mast.material_override = _material(accent, 0.35, 0.5)
+	add_child(mast)
+
+
+func _create_ruined_machinery() -> void:
+	var sites := [Vector3(132.0, 0.0, 28.0), Vector3(-132.0, 0.0, 18.0), Vector3(28.0, 0.0, 174.0), Vector3(-174.0, 0.0, -4.0)]
+	for i in range(sites.size()):
+		var origin := sites[i]
+		var ground_y := _terrain_height(origin.x, origin.z)
+		_add_box(Vector3(origin.x, ground_y + 0.16, origin.z), Vector3(12.0, 0.32, 9.0), Color(0.12, 0.13, 0.12), true)
+		_add_box(Vector3(origin.x - 1.8, ground_y + 1.2, origin.z), Vector3(3.8, 2.4, 3.2), DARK_METAL, true)
+		_add_box(Vector3(origin.x + 2.4, ground_y + 0.72, origin.z + 1.1), Vector3(3.2, 1.4, 2.4), METAL, true)
+		_add_box(Vector3(origin.x + 0.8, ground_y + 2.1, origin.z - 2.0), Vector3(0.22, 4.2, 0.24), METAL, false)
+		_add_box(Vector3(origin.x + 2.5, ground_y + 0.7, origin.z - 3.5), Vector3(4.2, 0.16, 0.18), WARM_LIGHT, false)
+		# Exposed cable runs and broken, tilted support struts sell the abandoned site.
+		_add_box(Vector3(origin.x - 4.2, ground_y + 0.34, origin.z + 2.5), Vector3(3.2, 0.18, 0.18), Color(0.035, 0.045, 0.05), false)
+		var broken := _add_box(Vector3(origin.x + 4.0, ground_y + 0.75, origin.z - 1.0), Vector3(0.35, 1.5, 0.35), METAL, false)
+		broken.rotation.z = deg_to_rad(48.0)
+		_add_box(Vector3(origin.x - 3.6, ground_y + 0.3, origin.z - 2.4), Vector3(1.3, 0.6, 1.0), Color(0.20, 0.16, 0.11), false)
+		_create_ruined_fan(Vector3(origin.x - 2.2, ground_y + 1.2, origin.z + 2.0), i)
+
+
+func _create_ruined_fan(position: Vector3, index: int) -> void:
+	var rotor := Node3D.new()
+	rotor.name = "DamagedCoolingFan"
+	rotor.position = position
+	add_child(rotor)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.24
+	hub_mesh.bottom_radius = 0.24
+	hub_mesh.height = 0.34
+	hub.mesh = hub_mesh
+	hub.material_override = _material(METAL, 0.55, 0.6)
+	rotor.add_child(hub)
+	for blade_index in range(4):
+		var blade := _add_box(Vector3.ZERO, Vector3(0.16, 0.08, 1.35), Color(0.19, 0.21, 0.20), false)
+		blade.position = Vector3(sin(float(blade_index) * PI * 0.5) * 0.55, 0.0, cos(float(blade_index) * PI * 0.5) * 0.55)
+		blade.rotation.y = float(blade_index) * PI * 0.5
+		rotor.add_child(blade)
+	animated_fans.append(rotor)
+
+
+func _create_shield_fields() -> void:
+	_create_shield_field(Vector3(-48.0, _terrain_height(-48.0, -72.0), -72.0), 18.0)
+	_create_shield_field(Vector3(58.0, _terrain_height(58.0, 54.0), 54.0), 17.0)
+	_create_shield_field(Vector3(30.0, _terrain_height(30.0, -30.0), -30.0), 13.0)
+
+
+func _create_shield_field(center: Vector3, radius: float) -> void:
+	var shield := MeshInstance3D.new()
+	shield.name = "EnergyShieldDome"
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 1.55
+	sphere.radial_segments = 28
+	sphere.rings = 14
+	shield.mesh = sphere
+	shield.position = center + Vector3(0.0, radius * 0.46, 0.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.02, 0.45, 0.72, 0.11)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.emission_enabled = true
+	material.emission = Color(0.02, 0.42, 0.82)
+	material.emission_energy_multiplier = 0.8
+	shield.material_override = material
+	add_child(shield)
+	shield_meshes.append(shield)
+	shield_materials.append(material)
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = radius * 0.92
+	ring_mesh.outer_radius = radius * 0.97
+	ring.mesh = ring_mesh
+	ring.position = center + Vector3(0.0, 0.16, 0.0)
+	ring.material_override = _material(CYAN, 0.3, 0.55)
+	add_child(ring)
+	for side in range(4):
+		var angle := float(side) * PI * 0.5
+		var px := center.x + cos(angle) * radius * 0.92
+		var pz := center.z + sin(angle) * radius * 0.92
+		var py := _terrain_height(px, pz)
+		_add_box(Vector3(px, py + 2.0, pz), Vector3(0.55, 4.0, 0.55), DARK_METAL, true)
+		_add_emissive_panel(Vector3(px, py + 3.4, pz), Vector3(0.68, 0.16, 0.68), CYAN, Color(0.02, 0.48, 0.9))
+
+
+func _create_grass_fields() -> void:
+	# One batched MultiMesh keeps thousands of blades to a single draw call.
+	var blade_surface := SurfaceTool.new()
+	blade_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blade_colors := [Color(0.20, 0.34, 0.15), Color(0.34, 0.43, 0.19), Color(0.15, 0.28, 0.13)]
+	for blade_index in range(3):
+		var angle := float(blade_index) * PI / 3.0
+		var side := Vector3(cos(angle), 0.0, sin(angle)) * 0.10
+		var tip := Vector3(cos(angle + 0.5) * 0.10, 0.72, sin(angle + 0.5) * 0.10)
+		blade_surface.set_color(blade_colors[blade_index])
+		blade_surface.add_vertex(-side)
+		blade_surface.set_color(blade_colors[blade_index])
+		blade_surface.add_vertex(side)
+		blade_surface.set_color(blade_colors[blade_index] * 1.2)
+		blade_surface.add_vertex(tip)
+	blade_surface.generate_normals()
+	var blade_mesh := blade_surface.commit()
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color.WHITE
+	grass_material.vertex_color_use_as_albedo = true
+	grass_material.roughness = 1.0
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var grass := MultiMeshInstance3D.new()
+	grass.name = "BatchedGrassFields"
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = blade_mesh
+	var transforms: Array[Transform3D] = []
+	var attempts := 0
+	while transforms.size() < 950 and attempts < 5000:
+		attempts += 1
+		var x := rng.randf_range(-185.0, 185.0)
+		var z := rng.randf_range(-185.0, 185.0)
+		if not _is_grass_zone(x, z):
+			continue
+		if absf(x) < 10.0 and absf(z + 65.0) < 20.0:
+			continue
+		var yaw := rng.randf_range(0.0, TAU)
+		var scale := rng.randf_range(0.55, 1.35)
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale))
+		transforms.append(Transform3D(basis, Vector3(x, _terrain_height(x, z) + 0.02, z)))
+	multi.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multi.set_instance_transform(i, transforms[i])
+	grass.multimesh = multi
+	grass.material_override = grass_material
+	add_child(grass)
+
+
+func _create_cloud_layers() -> void:
+	var cloud_material := StandardMaterial3D.new()
+	cloud_material.albedo_color = Color(0.72, 0.80, 0.86, 0.86)
+	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_material.roughness = 1.0
+	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	for i in range(9):
+		var cloud := Node3D.new()
+		cloud.name = "DriftingCloudBank"
+		cloud.position = Vector3(rng.randf_range(-220.0, 220.0), rng.randf_range(54.0, 72.0), rng.randf_range(-210.0, 210.0))
+		var lump_count := rng.randi_range(4, 7)
+		for lump in range(lump_count):
+			var puff := MeshInstance3D.new()
+			var puff_mesh := SphereMesh.new()
+			puff_mesh.radius = 1.0
+			puff_mesh.height = 1.0
+			puff.mesh = puff_mesh
+			puff.scale = Vector3(rng.randf_range(5.0, 10.0), rng.randf_range(1.8, 3.2), rng.randf_range(3.8, 7.0))
+			puff.position = Vector3(float(lump) * 4.4 - float(lump_count) * 1.9, rng.randf_range(-0.8, 1.1), rng.randf_range(-2.2, 2.2))
+			puff.material_override = cloud_material
+			cloud.add_child(puff)
+		add_child(cloud)
+		cloud_nodes.append(cloud)
+		cloud_speeds.append(rng.randf_range(0.45, 1.15))
+
+
+func _create_bird_flocks() -> void:
+	for flock_index in range(5):
+		var flock := Node3D.new()
+		flock.name = "DistantBirdFlock"
+		flock.position = Vector3(rng.randf_range(-160.0, 160.0), rng.randf_range(28.0, 42.0), rng.randf_range(-160.0, 160.0))
+		var wing_pairs: Array = []
+		for bird_index in range(4):
+			var bird := Node3D.new()
+			bird.position = Vector3(float(bird_index) * 1.2, sin(float(bird_index)) * 0.3, float(bird_index % 2) * 0.9)
+			flock.add_child(bird)
+			var body := MeshInstance3D.new()
+			var body_mesh := SphereMesh.new()
+			body_mesh.radius = 0.16
+			body_mesh.height = 0.12
+			body.mesh = body_mesh
+			body.scale = Vector3(1.0, 0.65, 1.8)
+			body.material_override = _material(Color(0.055, 0.075, 0.09), 0.9, 0.0)
+			bird.add_child(body)
+			var left_wing := _add_box(Vector3(-0.28, 0.0, 0.0), Vector3(0.62, 0.045, 0.20), Color(0.06, 0.08, 0.09), false)
+			var right_wing := _add_box(Vector3(0.28, 0.0, 0.0), Vector3(0.62, 0.045, 0.20), Color(0.06, 0.08, 0.09), false)
+			bird.add_child(left_wing)
+			bird.add_child(right_wing)
+			wing_pairs.append([left_wing, right_wing])
+		add_child(flock)
+		bird_groups.append(flock)
+		bird_wings.append(wing_pairs)
