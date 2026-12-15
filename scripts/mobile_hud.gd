@@ -35,16 +35,16 @@ func _draw() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if event.position.x < size.x * 0.45 and joystick_touch == -1:
+			if jump_button.has_point(event.position) and player:
+				player.request_jump()
+			elif sprint_button.has_point(event.position) and player:
+				player.set_sprinting(true)
+			elif event.position.x < size.x * 0.45 and joystick_touch == -1:
 				joystick_touch = event.index
 				_update_joystick(event.position)
 			elif event.position.x > size.x * 0.45 and look_touch == -1:
 				look_touch = event.index
-			else:
-				if jump_button.has_point(event.position) and player:
-					player.request_jump()
-				elif sprint_button.has_point(event.position) and player:
-					player.set_sprinting(true)
+				look_last = event.position
 		else:
 			if event.index == joystick_touch:
 				joystick_touch = -1
