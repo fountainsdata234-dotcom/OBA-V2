@@ -126,7 +126,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var movement := mobile_move if mobile_move.length() > 0.05 else keyboard
-	var direction := (global_transform.basis.x * movement.x - global_transform.basis.z * movement.y).normalized()
+	var direction := (global_transform.basis.x * movement.x + global_transform.basis.z * movement.y).normalized()
 	var speed := sprint_speed if sprinting or Input.is_action_pressed("sprint") else walk_speed
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
