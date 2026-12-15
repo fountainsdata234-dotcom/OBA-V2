@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
-@export var walk_speed := 7.0
-@export var sprint_speed := 11.5
+@export var walk_speed := 9.5
+@export var sprint_speed := 14.5
 @export var jump_velocity := 5.2
 @export var mouse_sensitivity := 0.0025
 @export var touch_sensitivity := 0.004
