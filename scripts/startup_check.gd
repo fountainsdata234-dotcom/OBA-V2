@@ -4,7 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 
 const WORLD_SIZE := 420.0
-const TERRAIN_CELLS := 144
+const TERRAIN_CELLS := 180
 const TERRAIN_MATERIAL := Color(0.32, 0.36, 0.29)
 const ROAD_MATERIAL := Color(0.12, 0.15, 0.17)
 const DARK_METAL := Color(0.055, 0.085, 0.12)
@@ -185,6 +185,8 @@ func _create_open_terrain() -> void:
 	# against triangle seams on some physics configurations.
 	var terrain_body := StaticBody3D.new()
 	terrain_body.name = "TerrainCollision"
+	terrain_body.collision_layer = 1
+	terrain_body.collision_mask = 1
 	var heightmap := HeightMapShape3D.new()
 	heightmap.map_width = TERRAIN_CELLS + 1
 	heightmap.map_depth = TERRAIN_CELLS + 1
@@ -198,6 +200,7 @@ func _create_open_terrain() -> void:
 	heightmap.map_data = height_samples
 	var terrain_collision := CollisionShape3D.new()
 	terrain_collision.shape = heightmap
+	terrain_collision.margin = 0.02
 	# GodotPhysics3D does not support non-uniformly scaled heightmaps.
 	# Keep X/Y/Z scale uniform and pre-scale the height samples above.
 	# The old (step, 1, step) scale made the visible ground and collider disagree.
@@ -394,11 +397,12 @@ func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
 	pyramid.rotation.y = deg_to_rad(45.0)
 	pyramid.material_override = _material(Color(0.38, 0.34, 0.25), 0.88, 0.16)
 	pyramid_body.add_child(pyramid)
+	# Use the same four-sided mesh for the collision hull. A cylinder collider
+	# made the pyramid physically wider than its visible sloping faces.
 	var pyramid_collision := CollisionShape3D.new()
-	var pyramid_shape := CylinderShape3D.new()
-	pyramid_shape.radius = width * 0.68
-	pyramid_shape.height = height
-	pyramid_collision.shape = pyramid_shape
+	pyramid_collision.shape = pyramid_mesh.create_convex_shape(true, false)
+	pyramid_collision.rotation.y = deg_to_rad(45.0)
+	pyramid_collision.margin = 0.02
 	pyramid_body.add_child(pyramid_collision)
 	add_child(pyramid_body)
 	_add_box(Vector3(origin.x, base_y + 0.25, origin.z), Vector3(width + 5.0, 0.5, width + 5.0), DARK_METAL, true)
@@ -441,7 +445,7 @@ func _create_city_silhouette(origin: Vector3) -> void:
 
 func _create_city_tower(center: Vector3, width: float, depth: float, height: float, accent: Color, landmark: bool) -> void:
 	var ground_y := _terrain_height(center.x, center.z)
-	var base_y := ground_y + 0.9
+	var base_y := ground_y + 0.84
 	var building_position := Vector3(center.x, base_y + height * 0.5, center.z)
 	var body_color := Color(0.045, 0.085, 0.12) if landmark else Color(0.075, 0.12, 0.16)
 
@@ -524,31 +528,63 @@ func _add_building_windows(center: Vector3, width: float, height: float) -> void
 		add_child(lamp)
 
 func _scatter_world_details() -> void:
+	# Rocks are generated as irregular low-poly meshes. Their convex physics
+	# hull is derived from the exact same mesh, and the lowest mesh vertex is
+	# used to place each rock against the sampled terrain surface.
 	for i in range(115):
 		var x := rng.randf_range(-185.0, 185.0)
 		var z := rng.randf_range(-185.0, 185.0)
 		if Vector2(x, z).length() < 27.0:
 			continue
-		if abs(x) < 10.0 and abs(z + 65.0) < 18.0:
+		if absf(x) < 10.0 and absf(z + 65.0) < 18.0:
 			continue
-		var height := rng.randf_range(1.0, 4.2)
+		var rock_height := rng.randf_range(1.0, 4.2)
+		var dimensions := Vector3(rock_height * 1.55, rock_height * 0.82, rock_height * 1.25)
+		var sphere := SphereMesh.new()
+		sphere.radius = 1.0
+		sphere.height = 2.0
+		sphere.radial_segments = 12
+		sphere.rings = 8
+		var arrays: Array = sphere.get_mesh_arrays()
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colors := PackedColorArray()
+		var lowest_y := INF
+		for vertex_index in range(vertices.size()):
+			var vertex: Vector3 = vertices[vertex_index]
+			# A deterministic directional distortion creates broken rock planes
+			# without cracks between duplicate seam vertices.
+			var facet_noise := 1.0 + 0.095 * sin(vertex.x * 19.7 + vertex.y * 31.1 + vertex.z * 13.3)
+			vertex = Vector3(
+				vertex.x * dimensions.x * facet_noise,
+				vertex.y * dimensions.y * facet_noise,
+				vertex.z * dimensions.z * facet_noise
+			)
+			vertices[vertex_index] = vertex
+			lowest_y = minf(lowest_y, vertex.y)
+			var shade := 0.88 + 0.12 * sin(float(vertex_index) * 2.17)
+			colors.append(Color(shade, shade * 0.99, shade * 0.94, 1.0))
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_COLOR] = colors
+		var rock_mesh := ArrayMesh.new()
+		rock_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
 		var rock_body := StaticBody3D.new()
 		rock_body.name = "GroundedRock"
-		rock_body.scale = Vector3(height * 1.55, height * 0.82, height * 1.25)
-		# The visual and sphere collider share the same transform and are sunk
-		# slightly into the sampled terrain to eliminate visible floating.
-		rock_body.position = Vector3(x, _terrain_height(x, z) + rock_body.scale.y * 0.82, z)
+		rock_body.collision_layer = 1
+		rock_body.collision_mask = 1
+		rock_body.position = Vector3(x, _terrain_height(x, z) - lowest_y - 0.015, z)
+		rock_body.rotation.y = rng.randf_range(0.0, TAU)
+
 		var rock := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = 1.0
-		mesh.height = 1.6
-		rock.mesh = mesh
-		rock.material_override = _material(Color(0.25, 0.27, 0.24), 1.0, 0.0)
+		rock.mesh = rock_mesh
+		var rock_material := _material(Color(0.92, 0.90, 0.85), 0.96, 0.0)
+		rock_material.vertex_color_use_as_albedo = true
+		rock.material_override = rock_material
 		rock_body.add_child(rock)
+
 		var rock_collision := CollisionShape3D.new()
-		var rock_shape := SphereShape3D.new()
-		rock_shape.radius = 0.82
-		rock_collision.shape = rock_shape
+		rock_collision.shape = rock_mesh.create_convex_shape(true, false)
+		rock_collision.margin = 0.015
 		rock_body.add_child(rock_collision)
 		add_child(rock_body)
 
@@ -588,8 +624,16 @@ func _create_patrol_drones() -> void:
 
 
 func _create_patrol_drone(center: Vector3, phase: float) -> void:
-	var drone := Node3D.new()
+	var drone := AnimatableBody3D.new()
 	drone.name = "PatrolDrone"
+	drone.collision_layer = 1
+	drone.collision_mask = 1
+	var drone_collision := CollisionShape3D.new()
+	var drone_shape := SphereShape3D.new()
+	drone_shape.radius = 0.82
+	drone_collision.shape = drone_shape
+	drone_collision.margin = 0.02
+	drone.add_child(drone_collision)
 	add_child(drone)
 	var body := MeshInstance3D.new()
 	var body_mesh := SphereMesh.new()
