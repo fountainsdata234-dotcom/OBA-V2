@@ -98,7 +98,7 @@ jobs:
           BASE="https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/$ASSET_REF/assets"
           KENNEY_REF="3694c6879e487c108f55677be7dd2ca75b07cc3b"
           KENNEY_BASE="https://raw.githubusercontent.com/shorepine/kenney/$KENNEY_REF/3d"
-          mkdir -p assets/environment/{Textures,space/Textures,space-station/Textures,city-industrial/Textures,city-commercial/Textures,quaternius,tevy}
+          mkdir -p assets/environment/{Textures,space/Models,space/Textures,space-station/Models,space-station/Textures,city-industrial/Models,city-industrial/Textures,city-commercial/Models,city-commercial/Textures,quaternius,tevy}
           # Tevy's current published GLBs carry their texture data in the model package.
           # The former shared /models/Textures/colormap.png URL is no longer published (HTTP 404).
           # Kenney Space Kit models and their relative texture atlas.
