@@ -139,6 +139,9 @@ func _create_open_terrain() -> void:
 			surface.set_color(_terrain_color(hd, x1, z1))
 			surface.add_vertex(d)
 
+	# Weld duplicated triangle vertices before generating normals. This removes
+	# visible hard triangle seams and gives the landscape a continuous surface.
+	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	var terrain := MeshInstance3D.new()
@@ -166,11 +169,14 @@ func _create_open_terrain() -> void:
 		for x_index in range(TERRAIN_CELLS + 1):
 			var sample_x := -half + float(x_index) * step
 			var sample_z := -half + float(z_index) * step
-			height_samples[z_index * (TERRAIN_CELLS + 1) + x_index] = _terrain_height(sample_x, sample_z)
+			height_samples[z_index * (TERRAIN_CELLS + 1) + x_index] = _terrain_height(sample_x, sample_z) / step
 	heightmap.map_data = height_samples
 	var terrain_collision := CollisionShape3D.new()
 	terrain_collision.shape = heightmap
-	terrain_body.scale = Vector3(step, 1.0, step)
+	# GodotPhysics3D does not support non-uniformly scaled heightmaps.
+	# Keep X/Y/Z scale uniform and pre-scale the height samples above.
+	# The old (step, 1, step) scale made the visible ground and collider disagree.
+	terrain_body.scale = Vector3(step, step, step)
 	terrain_body.add_child(terrain_collision)
 	add_child(terrain_body)
 
