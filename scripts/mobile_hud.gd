@@ -6,6 +6,7 @@ var look_touch := -1
 var sprint_touch := -1
 var joystick_value := Vector2.ZERO
 var jump_button := Rect2()
+var fire_button := Rect2()
 var sprint_button := Rect2()
 var joystick_radius := 68.0
 
@@ -28,8 +29,11 @@ func _draw() -> void:
 	draw_circle(center + joystick_value * 42.0, 25, Color(0.45, 0.75, 0.95, 0.75))
 
 	jump_button = Rect2(size.x - 112, size.y - 138, 82, 82)
+	fire_button = Rect2(size.x - 122, size.y - 250, 88, 82)
 	sprint_button = Rect2(size.x - 218, size.y - 105, 78, 58)
 	draw_circle(jump_button.get_center(), 40, Color(0.2, 0.65, 0.9, 0.72))
+	draw_circle(fire_button.get_center(), 42, Color(0.02, 0.72, 0.88, 0.82))
+	draw_string(ThemeDB.fallback_font, fire_button.get_center() + Vector2(-20, 6), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, jump_button.get_center() + Vector2(-20, 6), "JUMP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	draw_rect(sprint_button, Color(0.2, 0.35, 0.48, 0.8), true)
 	draw_string(ThemeDB.fallback_font, sprint_button.position + Vector2(12, 36), "RUN", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
@@ -39,7 +43,9 @@ func _draw() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if jump_button.has_point(event.position) and player:
+			if fire_button.has_point(event.position) and player:
+				player.request_fire()
+			elif jump_button.has_point(event.position) and player:
 				player.request_jump()
 			elif sprint_button.has_point(event.position) and player:
 				sprint_touch = event.index
@@ -66,7 +72,9 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.index == look_touch and player:
 			player.add_look_delta(event.relative)
 	elif event is InputEventMouseButton and event.pressed and player:
-		if jump_button.has_point(event.position):
+		if fire_button.has_point(event.position):
+			player.request_fire()
+		elif jump_button.has_point(event.position):
 			player.request_jump()
 		elif sprint_button.has_point(event.position):
 			player.set_sprinting(true)
