@@ -90,6 +90,22 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
           } >> "$GITHUB_ENV"
 
+      - name: Download CC0 environment models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/environment
+          BASE="https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/assets"
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-a.glb" -o assets/environment/industrial-building-a.glb
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-b.glb" -o assets/environment/industrial-building-b.glb
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-c.glb" -o assets/environment/industrial-building-c.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-machine-generator.glb" -o assets/environment/sci-fi-generator.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-machine-generatorlarge.glb" -o assets/environment/sci-fi-generator-large.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-rover.glb" -o assets/environment/sci-fi-rover.glb
+          curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship.glb" -o assets/environment/sci-fi-scout-ship.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/q-scifi-ess-enemy-eyedrone.glb" -o assets/environment/sci-fi-eye-drone.glb
+          test "$(find assets/environment -name '*.glb' | wc -l)" -eq 8
+
       - name: Import and validate Godot project headlessly
         shell: bash
         run: |
