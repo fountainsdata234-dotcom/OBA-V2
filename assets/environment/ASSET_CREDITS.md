@@ -24,3 +24,15 @@ Pinned model URL: https://tevy.dev/models/landing-pad/v2/lod1.glb
 License: CC0 1.0, as stated on the asset page.
 
 The Android workflow downloads these GLBs before Godot import and bundles them into the APK. Once installed, the models are available offline.
+
+## Additional Tevy CC0 models
+
+Source: https://tevy.dev/models
+All models below are CC0 1.0 as stated on their individual asset pages:
+- Sci-Fi Hangar Bay (v2, LOD1): https://tevy.dev/models/scifi-hangar
+- Launch Tower and Pad (v1, LOD1): https://tevy.dev/models/launch-tower
+- Light Helicopter (v1, LOD1): https://tevy.dev/models/light-helicopter
+- Sci-Fi Interceptor (v1, LOD1): https://tevy.dev/models/scifi-fighter
+- Sci-Fi Reactor Room (v2, LOD1): https://tevy.dev/models/scifi-reactor-room
+
+The light helicopter's main and tail rotor nodes are animated in-game. The hangar blast door is opened during scene startup.
