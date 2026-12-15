@@ -33,6 +33,17 @@ const ORANGE := Color(0.95, 0.32, 0.10)
 const VISOR := Color(0.015, 0.10, 0.15)
 
 func _ready() -> void:
+	# Keep the controller capsule aligned with the reduced imported soldier.
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	up_direction = Vector3.UP
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.34
+	floor_stop_on_slope = true
+	floor_constant_speed = true
+	safe_margin = 0.002
+	max_slides = 8
+	collision_layer = 1
+	collision_mask = 1
 	_add_input_actions()
 	_build_character()
 	_build_camera()
@@ -55,15 +66,18 @@ func _add_key_action(action: String, keycode: Key) -> void:
 func _build_character() -> void:
 	# Gameplay collision remains separate from the rendered soldier model.
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.31
-	capsule.height = 1.78
+	capsule.radius = 0.28
+	capsule.height = 1.62
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
-	collision.position.y = 0.89
+	collision.position.y = 0.81
 	add_child(collision)
 
 	visual = Node3D.new()
 	visual.name = "PlayerVisual"
+	# The imported rig is intentionally scaled down to a more natural player
+	# proportion; the gameplay capsule above is sized to match it.
+	visual.scale = Vector3.ONE * 0.86
 	# The imported rig faces +Z; the default third-person forward direction is -Z.
 	visual.rotation.y = PI
 	add_child(visual)
