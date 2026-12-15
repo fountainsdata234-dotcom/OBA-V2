@@ -29,10 +29,8 @@ const VISOR := Color(0.015, 0.10, 0.15)
 
 func _ready() -> void:
 	_add_input_actions()
-	floor_snap_length = 0.45
-	floor_max_angle = deg_to_rad(50.0)
-	safe_margin = 0.035
-	up_direction = Vector3.UP
+	# Keep Godot's default CharacterBody floor settings, as in the last
+	# known-good movement controller.
 	_build_character()
 	_build_camera()
 
@@ -183,12 +181,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
-	# Apply camera rotation before calculating movement so input always follows the view.
-	camera_pivot.rotation.y = look_yaw
-	camera_pivot.rotation.x = look_pitch
-
-	# Read physical keys directly for reliable WASD in the desktop editor.
-	# Keep InputMap as a fallback for remapped keys and controller-style actions.
+	# Preserve the original, known-good camera-relative movement calculation.
+	# Physical-key polling keeps desktop WASD reliable even if InputMap changes.
 	var physical_keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
@@ -196,49 +190,47 @@ func _physics_process(delta: float) -> void:
 	var mapped_keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var keyboard := physical_keyboard if physical_keyboard.length_squared() > 0.0 else mapped_keyboard
 	var movement := mobile_move if mobile_move.length() > 0.05 else keyboard
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
 
-	var view_basis := camera_pivot.global_transform.basis
-	var forward := -view_basis.z
-	var right := view_basis.x
+	var camera_basis := camera_pivot.global_transform.basis
+	var forward := -camera_basis.z
+	var right := camera_basis.x
 	forward.y = 0.0
 	right.y = 0.0
 	forward = forward.normalized()
 	right = right.normalized()
-	var direction := right * movement.x + forward * -movement.y
-	if direction.length_squared() > 1.0:
-		direction = direction.normalized()
+	var direction := (right * movement.x - forward * movement.y).normalized()
 
 	var speed := sprint_speed if sprinting or Input.is_action_pressed("sprint") else walk_speed
-	if direction.length_squared() > 0.0025:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
-	else:
-		# Decelerate smoothly instead of leaving residual sliding velocity.
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 9.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 9.0 * delta)
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
 
 	if (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
 		velocity.y = jump_velocity
 	jump_requested = false
+
 	move_and_slide()
 
-	if direction.length_squared() > 0.0025:
+	# Apply camera look after movement, matching the controller version that worked.
+	camera_pivot.rotation.y = look_yaw
+	camera_pivot.rotation.x = look_pitch
+
+	if direction.length() > 0.1:
 		var target_angle := atan2(-direction.x, -direction.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, delta * 11.0)
 		walk_cycle += delta * (12.0 if speed > walk_speed else 8.0)
 	else:
 		walk_cycle = lerp(walk_cycle, 0.0, delta * 8.0)
 
-	var swing := sin(walk_cycle) * 0.48 if direction.length_squared() > 0.0025 else 0.0
+	var swing := sin(walk_cycle) * 0.48 if direction.length() > 0.1 else 0.0
 	left_arm_pivot.rotation.x = swing
 	right_arm_pivot.rotation.x = -swing
 	left_leg_pivot.rotation.x = -swing
 	right_leg_pivot.rotation.x = swing
-
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
