@@ -68,8 +68,8 @@ func _terrain_height(x: float, z: float) -> float:
 	# Level engineered construction pads into the terrain instead of balancing
 	# structures on a single sampled point. Smooth edges preserve natural slopes.
 	height = _blend_flat_site(height, x, z, 30.0, -30.0, 19.0, _raw_terrain_height(30.0, -30.0))
-	height = _blend_flat_site(height, x, z, -48.0, -72.0, 25.0, _raw_terrain_height(-48.0, -72.0))
-	height = _blend_flat_site(height, x, z, 58.0, 54.0, 25.0, _raw_terrain_height(58.0, 54.0))
+	height = _blend_flat_site(height, x, z, -48.0, -72.0, 32.0, _raw_terrain_height(-48.0, -72.0))
+	height = _blend_flat_site(height, x, z, 58.0, 54.0, 32.0, _raw_terrain_height(58.0, 54.0))
 	height = _blend_flat_site(height, x, z, -145.0, -142.0, 58.0, _raw_terrain_height(-145.0, -142.0))
 	height = _blend_flat_site(height, x, z, 112.0, -132.0, 39.0, _raw_terrain_height(112.0, -132.0))
 	return height
