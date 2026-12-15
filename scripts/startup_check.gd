@@ -1309,7 +1309,7 @@ func _load_environment_model(path: String) -> Node3D:
 	file.close()
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
-	var import_error := document.append_from_buffer(bytes, "", state)
+	var import_error := document.append_from_buffer(bytes, path.get_base_dir(), state)
 	if import_error != OK:
 		push_warning("Could not import environment GLB %s: %s" % [path, error_string(import_error)])
 		return null
