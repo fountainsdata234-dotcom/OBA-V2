@@ -64,6 +64,8 @@ func _build_character() -> void:
 
 	visual = Node3D.new()
 	visual.name = "PlayerVisual"
+	# The imported rig faces +Z; the default third-person forward direction is -Z.
+	visual.rotation.y = PI
 	add_child(visual)
 
 	if not _load_rigged_soldier():
