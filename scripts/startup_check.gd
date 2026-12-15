@@ -179,6 +179,7 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, -160.0, 145.0, 44.0, _raw_terrain_height(-160.0, 145.0))
 	height = _blend_flat_site(height, x, z, 80.0, 155.0, 20.0, _raw_terrain_height(80.0, 155.0))
 	height = _blend_flat_site(height, x, z, -90.0, 145.0, 22.0, _raw_terrain_height(-90.0, 145.0))
+	height = _blend_flat_site(height, x, z, -70.0, 112.0, 24.0, _raw_terrain_height(-70.0, 112.0))
 	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
 	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
 	height = _blend_flat_site(height, x, z, 92.0, 112.0, 10.0, _raw_terrain_height(92.0, 112.0))
