@@ -1406,6 +1406,53 @@ func _create_major_sci_fi_complex() -> void:
 	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
 	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-c.glb", Vector3(-145.0, _terrain_height(-145.0, -108.0), -108.0), 30.0, deg_to_rad(180.0), true)
 
+
+func _open_hangar_blast_door(root: Node3D) -> void:
+	for child in root.get_children():
+		if child is Node3D:
+			var door_node := child as Node3D
+			if door_node.name.to_lower().contains("blast_door"):
+				var open_height: float = door_node.position.y + 8.0
+				var tween := get_tree().create_tween()
+				tween.tween_property(door_node, "position:y", open_height, 2.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			else:
+				_open_hangar_blast_door(door_node)
+
+
+func _create_hangar_collision_shell(ground_y: float) -> void:
+	# Invisible collision shell keeps the imported hangar interior walkable.
+	# The front centre is left open for the animated blast-door entrance.
+	var shell := StaticBody3D.new()
+	shell.name = "MainHangarWalkableCollision"
+	shell.collision_layer = 1
+	shell.collision_mask = 1
+	shell.position = Vector3(30.0, ground_y, -30.0)
+	var piece_sizes: Array[Vector3] = [
+		Vector3(49.0, 0.35, 74.0),
+		Vector3(0.8, 20.0, 74.0),
+		Vector3(0.8, 20.0, 74.0),
+		Vector3(49.0, 20.0, 0.8),
+		Vector3(16.0, 18.0, 0.8),
+		Vector3(16.0, 18.0, 0.8)
+	]
+	var piece_positions: Array[Vector3] = [
+		Vector3(0.0, 0.18, 0.0),
+		Vector3(-25.0, 10.0, 0.0),
+		Vector3(25.0, 10.0, 0.0),
+		Vector3(0.0, 10.0, 37.0),
+		Vector3(-16.5, 9.0, -37.0),
+		Vector3(16.5, 9.0, -37.0)
+	]
+	for i in range(piece_sizes.size()):
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = piece_sizes[i]
+		collision.shape = shape
+		collision.position = piece_positions[i]
+		shell.add_child(collision)
+	add_child(shell)
+
+
 func _create_imported_environment_assets() -> void:
 	_place_imported_environment_model("res://assets/environment/city-industrial/industrial-building-a.glb", Vector3(-132.0, _terrain_height(-132.0, 88.0), 88.0), 22.0, deg_to_rad(18.0), true)
 	_place_imported_environment_model("res://assets/environment/city-industrial/industrial-building-b.glb", Vector3(138.0, _terrain_height(138.0, 132.0), 132.0), 24.0, deg_to_rad(-24.0), true)
