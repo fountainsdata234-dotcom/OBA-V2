@@ -1044,8 +1044,8 @@ func _create_lowrise_facility(origin: Vector3, width: float, depth: float, heigh
 func _create_ruined_machinery() -> void:
 	var sites := [Vector3(132.0, 0.0, 28.0), Vector3(-132.0, 0.0, 18.0), Vector3(28.0, 0.0, 174.0), Vector3(-174.0, 0.0, -4.0)]
 	for i in range(sites.size()):
-		var origin := sites[i]
-		var ground_y := _terrain_height(origin.x, origin.z)
+		var origin: Vector3 = sites[i]
+		var ground_y: float = _terrain_height(origin.x, origin.z)
 		_add_box(Vector3(origin.x, ground_y + 0.16, origin.z), Vector3(12.0, 0.32, 9.0), Color(0.12, 0.13, 0.12), true)
 		_add_box(Vector3(origin.x - 1.8, ground_y + 1.2, origin.z), Vector3(3.8, 2.4, 3.2), DARK_METAL, true)
 		_add_box(Vector3(origin.x + 2.4, ground_y + 0.72, origin.z + 1.1), Vector3(3.2, 1.4, 2.4), METAL, true)
