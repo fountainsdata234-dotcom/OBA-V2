@@ -114,7 +114,7 @@ jobs:
           curl --fail --location --retry 3 "$BASE/sci-fi/k-space-turret-single.glb" -o assets/environment/space/sci-fi-turret-single.glb
           curl --fail --location --retry 3 "$BASE/sci-fi/k-space-craft-cargoa.glb" -o assets/environment/space/sci-fi-cargo-craft.glb
           curl --fail --location --retry 3 "$BASE/sci-fi/k-space-platform-large.glb" -o assets/environment/space/sci-fi-platform-large.glb
-          curl --fail --location --retry 3 "$KENNEY_BASE/space/Textures/colormap.png" -o assets/environment/space/Textures/colormap.png
+          curl --fail --location --retry 3 "$KENNEY_BASE/modular-space/Textures/colormap.png" -o assets/environment/space/Textures/colormap.png
           # Space-station doors use a separate Kenney texture atlas.
           curl --fail --location --retry 3 "$BASE/sci-fi/k-space-station-door-double.glb" -o assets/environment/space-station/sci-fi-door-double.glb
           curl --fail --location --retry 3 "$KENNEY_BASE/space-station/Textures/colormap.png" -o assets/environment/space-station/Textures/colormap.png
