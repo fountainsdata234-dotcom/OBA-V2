@@ -98,35 +98,35 @@ jobs:
           BASE="https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/$ASSET_REF/assets"
           KENNEY_REF="3694c6879e487c108f55677be7dd2ca75b07cc3b"
           KENNEY_BASE="https://raw.githubusercontent.com/shorepine/kenney/$KENNEY_REF/3d"
-          mkdir -p assets/environment/{space/Textures,space-station/Textures,city-industrial/Textures,city-commercial/Textures,quaternius,mint,tevy}
+          mkdir -p assets/environment/{space/Models,space/Textures,space-station/Models,space-station/Textures,city-industrial/Models,city-industrial/Textures,city-commercial/Models,city-commercial/Textures,quaternius,tevy}
           # Kenney Space Kit models and their relative texture atlas.
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largea.glb" -o assets/environment/space/sci-fi-hangar-large-a.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largeb.glb" -o assets/environment/space/sci-fi-hangar-large-b.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-rounda.glb" -o assets/environment/space/sci-fi-hangar-round-a.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-roundb.glb" -o assets/environment/space/sci-fi-hangar-round-b.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-roundglass.glb" -o assets/environment/space/sci-fi-hangar-round-glass.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-smalla.glb" -o assets/environment/space/sci-fi-hangar-small-a.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-gate-complex.glb" -o assets/environment/space/sci-fi-gate-complex.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-machine-generator.glb" -o assets/environment/space/sci-fi-generator.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-machine-generatorlarge.glb" -o assets/environment/space/sci-fi-generator-large.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-rover.glb" -o assets/environment/space/sci-fi-rover.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-turret-double.glb" -o assets/environment/space/sci-fi-turret-double.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-turret-single.glb" -o assets/environment/space/sci-fi-turret-single.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-craft-cargoa.glb" -o assets/environment/space/sci-fi-cargo-craft.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-platform-large.glb" -o assets/environment/space/sci-fi-platform-large.glb
-          curl --fail --location --retry 3 "$KENNEY_BASE/modular-space/Textures/colormap.png" -o assets/environment/space/Textures/colormap.png
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largea.glb" -o assets/environment/space/Models/sci-fi-hangar-large-a.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-largeb.glb" -o assets/environment/space/Models/sci-fi-hangar-large-b.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-rounda.glb" -o assets/environment/space/Models/sci-fi-hangar-round-a.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-roundb.glb" -o assets/environment/space/Models/sci-fi-hangar-round-b.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-roundglass.glb" -o assets/environment/space/Models/sci-fi-hangar-round-glass.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-hangar-smalla.glb" -o assets/environment/space/Models/sci-fi-hangar-small-a.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-gate-complex.glb" -o assets/environment/space/Models/sci-fi-gate-complex.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-machine-generator.glb" -o assets/environment/space/Models/sci-fi-generator.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-machine-generatorlarge.glb" -o assets/environment/space/Models/sci-fi-generator-large.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-rover.glb" -o assets/environment/space/Models/sci-fi-rover.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-turret-double.glb" -o assets/environment/space/Models/sci-fi-turret-double.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-turret-single.glb" -o assets/environment/space/Models/sci-fi-turret-single.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-craft-cargoa.glb" -o assets/environment/space/Models/sci-fi-cargo-craft.glb
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-platform-large.glb" -o assets/environment/space/Models/sci-fi-platform-large.glb
+          curl --fail --location --retry 3 "$KENNEY_BASE/modular-space/Textures/colormap.png" -o assets/environment/space/Models/Textures/colormap.png
           # Space-station doors use a separate Kenney texture atlas.
-          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-station-door-double.glb" -o assets/environment/space-station/sci-fi-door-double.glb
-          curl --fail --location --retry 3 "$KENNEY_BASE/space-station/Textures/colormap.png" -o assets/environment/space-station/Textures/colormap.png
+          curl --fail --location --retry 3 "$BASE/sci-fi/k-space-station-door-double.glb" -o assets/environment/space-station/Models/sci-fi-door-double.glb
+          curl --fail --location --retry 3 "$KENNEY_BASE/space-station/Textures/colormap.png" -o assets/environment/space-station/Models/Textures/colormap.png
           # Industrial and commercial city kits each have their own colormap.
-          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-a.glb" -o assets/environment/city-industrial/industrial-building-a.glb
-          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-b.glb" -o assets/environment/city-industrial/industrial-building-b.glb
-          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-c.glb" -o assets/environment/city-industrial/industrial-building-c.glb
-          curl --fail --location --retry 3 "$KENNEY_BASE/city-industrial/Textures/colormap.png" -o assets/environment/city-industrial/Textures/colormap.png
-          curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-a.glb" -o assets/environment/city-commercial/city-skyscraper-a.glb
-          curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-b.glb" -o assets/environment/city-commercial/city-skyscraper-b.glb
-          curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-c.glb" -o assets/environment/city-commercial/city-skyscraper-c.glb
-          curl --fail --location --retry 3 "$KENNEY_BASE/city-commercial/Textures/colormap.png" -o assets/environment/city-commercial/Textures/colormap.png
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-a.glb" -o assets/environment/city-industrial/Models/industrial-building-a.glb
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-b.glb" -o assets/environment/city-industrial/Models/industrial-building-b.glb
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-industrial-building-c.glb" -o assets/environment/city-industrial/Models/industrial-building-c.glb
+          curl --fail --location --retry 3 "$KENNEY_BASE/city-industrial/Textures/colormap.png" -o assets/environment/city-industrial/Models/Textures/colormap.png
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-a.glb" -o assets/environment/city-commercial/Models/city-skyscraper-a.glb
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-b.glb" -o assets/environment/city-commercial/Models/city-skyscraper-b.glb
+          curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-c.glb" -o assets/environment/city-commercial/Models/city-skyscraper-c.glb
+          curl --fail --location --retry 3 "$KENNEY_BASE/city-commercial/Textures/colormap.png" -o assets/environment/city-commercial/Models/Textures/colormap.png
           # Quaternius ships and drones.
           curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship.glb" -o assets/environment/quaternius/sci-fi-scout-ship.glb
           curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship2.glb" -o assets/environment/quaternius/sci-fi-scout-ship-b.glb
