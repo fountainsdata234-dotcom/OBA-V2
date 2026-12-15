@@ -358,6 +358,29 @@ func _add_world_boundary_wall(wall_position: Vector3, wall_size: Vector3) -> voi
 	add_child(wall_body)
 
 
+func _terrain_surface_height(x: float, z: float) -> float:
+	# Sample the exact triangle interpolation used by OpenWorldTerrain. Road
+	# ribbons therefore sit on the rendered surface rather than sampling the
+	# smoother analytic height function and slipping below the mesh between cells.
+	var half := WORLD_SIZE * 0.5
+	var step := WORLD_SIZE / float(TERRAIN_CELLS)
+	var gx := clampf((x + half) / step, 0.0, float(TERRAIN_CELLS) - 0.0001)
+	var gz := clampf((z + half) / step, 0.0, float(TERRAIN_CELLS) - 0.0001)
+	var ix := int(floor(gx))
+	var iz := int(floor(gz))
+	var u := gx - float(ix)
+	var v := gz - float(iz)
+	var x0 := -half + float(ix) * step
+	var z0 := -half + float(iz) * step
+	var ha := _terrain_height(x0, z0)
+	var hb := _terrain_height(x0, z0 + step)
+	var hc := _terrain_height(x0 + step, z0)
+	var hd := _terrain_height(x0 + step, z0 + step)
+	if u + v <= 1.0:
+		return ha * (1.0 - u - v) + hb * v + hc * u
+	return hc * (1.0 - v) + hb * (1.0 - u) + hd * (u + v - 1.0)
+
+
 func _create_road_network() -> void:
 	_add_road(Vector3(0, 0, -65), Vector3(17.0, 0.12, 310.0))
 	_add_road(Vector3(-72, 0, -18), Vector3(150.0, 0.12, 14.0))
@@ -390,19 +413,19 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 				var z1 := center.z - length * 0.5 + t1 * length
 				var x0 := center.x + side0
 				var x1 := center.x + side1
-				a = Vector3(x0, _terrain_height(x0, z0) + 0.045, z0)
-				b = Vector3(x0, _terrain_height(x0, z1) + 0.045, z1)
-				c = Vector3(x1, _terrain_height(x1, z0) + 0.045, z0)
-				d = Vector3(x1, _terrain_height(x1, z1) + 0.045, z1)
+				a = Vector3(x0, _terrain_surface_height(x0, z0) + 0.035, z0)
+				b = Vector3(x0, _terrain_surface_height(x0, z1) + 0.035, z1)
+				c = Vector3(x1, _terrain_surface_height(x1, z0) + 0.035, z0)
+				d = Vector3(x1, _terrain_surface_height(x1, z1) + 0.035, z1)
 			else:
 				var x0 := center.x - length * 0.5 + t0 * length
 				var x1 := center.x - length * 0.5 + t1 * length
 				var z0 := center.z + side0
 				var z1 := center.z + side1
-				a = Vector3(x0, _terrain_height(x0, z0) + 0.045, z0)
-				b = Vector3(x0, _terrain_height(x0, z1) + 0.045, z1)
-				c = Vector3(x1, _terrain_height(x1, z0) + 0.045, z0)
-				d = Vector3(x1, _terrain_height(x1, z1) + 0.045, z1)
+				a = Vector3(x0, _terrain_surface_height(x0, z0) + 0.035, z0)
+				b = Vector3(x0, _terrain_surface_height(x0, z1) + 0.035, z1)
+				c = Vector3(x1, _terrain_surface_height(x1, z0) + 0.035, z0)
+				d = Vector3(x1, _terrain_surface_height(x1, z1) + 0.035, z1)
 			surface.add_vertex(a)
 			surface.add_vertex(b)
 			surface.add_vertex(c)
@@ -413,7 +436,7 @@ func _add_road(center: Vector3, dimensions: Vector3) -> void:
 	var road_instance := MeshInstance3D.new()
 	road_instance.name = "TerrainConformingCoalAsphalt"
 	road_instance.mesh = surface.commit()
-	road_instance.material_override = _material(Color(0.10, 0.11, 0.12), 0.88, 0.02)
+	road_instance.material_override = _material(Color(0.025, 0.032, 0.038), 0.88, 0.02)
 	add_child(road_instance)
 	_create_road_surface_details(center, dimensions, is_vertical, length, width)
 
@@ -992,7 +1015,7 @@ func _create_road_surface_details(center: Vector3, dimensions: Vector3, is_verti
 		var along := -length * 0.5 + float(dash_index) * 13.0 + 3.2
 		var x := center.x if is_vertical else center.x + along
 		var z := center.z + along if is_vertical else center.z
-		var y := _terrain_height(x, z) + 0.085
+		var y := _terrain_surface_height(x, z) + 0.035
 		var dash_size := Vector3(0.18, 0.035, 4.2) if is_vertical else Vector3(4.2, 0.035, 0.18)
 		_add_box(Vector3(x, y, z), dash_size, Color(0.78, 0.69, 0.39), false)
 
@@ -1013,19 +1036,19 @@ func _add_road_strip(center: Vector3, is_vertical: bool, length: float, road_wid
 			var z1 := center.z - length * 0.5 + t1 * length
 			var x0 := center.x + offset - strip_width * 0.5
 			var x1 := center.x + offset + strip_width * 0.5
-			a = Vector3(x0, _terrain_height(x0, z0) + 0.055, z0)
-			b = Vector3(x0, _terrain_height(x0, z1) + 0.055, z1)
-			c = Vector3(x1, _terrain_height(x1, z0) + 0.055, z0)
-			d = Vector3(x1, _terrain_height(x1, z1) + 0.055, z1)
+			a = Vector3(x0, _terrain_surface_height(x0, z0) + 0.035, z0)
+			b = Vector3(x0, _terrain_surface_height(x0, z1) + 0.035, z1)
+			c = Vector3(x1, _terrain_surface_height(x1, z0) + 0.035, z0)
+			d = Vector3(x1, _terrain_surface_height(x1, z1) + 0.035, z1)
 		else:
 			var x0 := center.x - length * 0.5 + t0 * length
 			var x1 := center.x - length * 0.5 + t1 * length
 			var z0 := center.z + offset - strip_width * 0.5
 			var z1 := center.z + offset + strip_width * 0.5
-			a = Vector3(x0, _terrain_height(x0, z0) + 0.12, z0)
-			b = Vector3(x0, _terrain_height(x0, z1) + 0.12, z1)
-			c = Vector3(x1, _terrain_height(x1, z0) + 0.12, z0)
-			d = Vector3(x1, _terrain_height(x1, z1) + 0.12, z1)
+			a = Vector3(x0, _terrain_surface_height(x0, z0) + 0.035, z0)
+			b = Vector3(x0, _terrain_surface_height(x0, z1) + 0.035, z1)
+			c = Vector3(x1, _terrain_surface_height(x1, z0) + 0.035, z0)
+			d = Vector3(x1, _terrain_surface_height(x1, z1) + 0.035, z1)
 		surface.add_vertex(a)
 		surface.add_vertex(b)
 		surface.add_vertex(c)
