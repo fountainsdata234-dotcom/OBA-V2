@@ -12,6 +12,12 @@ const METAL := Color(0.16, 0.23, 0.27)
 const CYAN := Color(0.04, 0.68, 0.78)
 const WARM_LIGHT := Color(1.0, 0.43, 0.16)
 
+const SIDE_OFFSETS: Array[float] = [-1.0, 1.0]
+const WINDOW_X_OFFSETS: Array[float] = [-6.4, 6.4]
+const WINDOW_Z_OFFSETS: Array[float] = [-3.7, 2.2]
+const LIGHT_X_OFFSETS: Array[float] = [-5.5, 5.5]
+const TOWER_BELT_LEVELS: Array[float] = [0.24, 0.52, 0.80]
+
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -263,16 +269,16 @@ func _create_explorable_building(origin: Vector3) -> void:
 	_add_box(center + Vector3(0, 0.28, -depth * 0.5 - 1.1), Vector3(4.2, 0.36, 2.2), METAL, true)
 
 	# Glowing front windows and side-facing light strips.
-	for window_x in [-6.4, 6.4]:
+	for window_x in WINDOW_X_OFFSETS:
 		_add_emissive_panel(center + Vector3(window_x, 4.9, -depth * 0.5 - 0.27), Vector3(1.8, 2.0, 0.08), Color(0.08, 0.48, 0.66), Color(0.02, 0.32, 0.58))
-	for side in [-1.0, 1.0]:
-		for window_z in [-3.7, 2.2]:
+	for side in SIDE_OFFSETS:
+		for window_z in WINDOW_Z_OFFSETS:
 			_add_emissive_panel(center + Vector3(side * (width * 0.5 + 0.27), 4.8, window_z), Vector3(0.08, 1.9, 2.1), Color(0.08, 0.48, 0.66), Color(0.02, 0.32, 0.58))
 
 	# Interior console, ceiling strips and low-cost baked-looking point lights.
 	_add_box(center + Vector3(0, 1.15, 4.3), Vector3(5.4, 1.5, 1.0), METAL, true)
 	_add_emissive_panel(center + Vector3(0, 2.05, 3.75), Vector3(3.8, 0.72, 0.08), CYAN, Color(0.02, 0.38, 0.58))
-	for light_x in [-5.5, 5.5]:
+	for light_x in LIGHT_X_OFFSETS:
 		var ceiling_light := OmniLight3D.new()
 		ceiling_light.position = center + Vector3(light_x, 6.7, 0.0)
 		ceiling_light.light_color = Color(0.18, 0.68, 1.0)
@@ -376,8 +382,7 @@ func _create_city_tower(center: Vector3, width: float, depth: float, height: flo
 
 	# Reinforced lower podium and three architectural belt lines.
 	_add_box(Vector3(center.x, base_y + 1.0, center.z), Vector3(width + 0.8, 0.35, depth + 0.8), METAL, false)
-	var belt_levels: Array[float] = [0.24, 0.52, 0.80]
-	for level in belt_levels:
+	for level in TOWER_BELT_LEVELS:
 		var band_y: float = base_y + height * level
 		_add_emissive_panel(Vector3(center.x, band_y, center.z - depth * 0.5 - 0.07), Vector3(width * 0.92, 0.16, 0.12), accent, accent * 0.52)
 		_add_emissive_panel(Vector3(center.x, band_y, center.z + depth * 0.5 + 0.07), Vector3(width * 0.92, 0.16, 0.12), accent, accent * 0.52)
@@ -396,8 +401,8 @@ func _create_city_tower(center: Vector3, width: float, depth: float, height: flo
 		_add_emissive_panel(Vector3(center.x + width * 0.5 + 0.065, window_y, center.z), Vector3(0.10, 0.78, depth * 0.70), window_color, window_glow)
 
 	# Tall corner light rails create a recognizable silhouette at distance.
-	for x_side in [-1.0, 1.0]:
-		for z_side in [-1.0, 1.0]:
+	for x_side in SIDE_OFFSETS:
+		for z_side in SIDE_OFFSETS:
 			_add_emissive_panel(
 				Vector3(center.x + x_side * (width * 0.5 + 0.045), base_y + height * 0.5, center.z + z_side * (depth * 0.5 + 0.045)),
 				Vector3(0.13, height * 0.82, 0.13),
