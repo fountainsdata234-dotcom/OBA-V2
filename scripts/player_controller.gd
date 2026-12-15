@@ -20,6 +20,8 @@ var right_arm_pivot: Node3D
 var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var walk_cycle := 0.0
+var soldier_animation_player: AnimationPlayer
+var active_soldier_animation := ""
 
 const ARMOR := Color(0.075, 0.12, 0.16)
 const ARMOR_LIGHT := Color(0.15, 0.23, 0.28)
@@ -48,30 +50,87 @@ func _add_key_action(action: String, keycode: Key) -> void:
 	InputMap.action_add_event(action, event)
 
 func _build_character() -> void:
+	# Gameplay collision remains separate from the rendered soldier model.
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.29
-	capsule.height = 1.82
+	capsule.radius = 0.31
+	capsule.height = 1.78
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
-	collision.position.y = 0.91
+	collision.position.y = 0.89
 	add_child(collision)
 
 	visual = Node3D.new()
-	visual.name = "TacticalSoldier"
+	visual.name = "PlayerVisual"
 	add_child(visual)
 
+	if not _load_rigged_soldier():
+		push_warning("Rigged soldier asset could not be loaded; using the temporary fallback model.")
+		_build_placeholder_character()
+
+
+func _load_rigged_soldier() -> bool:
+	var asset_file := FileAccess.open("res://assets/characters/oba_soldier.glb.b64", FileAccess.READ)
+	if asset_file == null:
+		return false
+	var encoded_asset := asset_file.get_as_text().strip_edges()
+	asset_file.close()
+	if encoded_asset.is_empty():
+		return false
+
+	var glb_bytes := Marshalls.base64_to_raw(encoded_asset)
+	if glb_bytes.is_empty():
+		return false
+
+	var gltf_document := GLTFDocument.new()
+	var gltf_state := GLTFState.new()
+	var import_error: Error = gltf_document.append_from_buffer(glb_bytes, "", gltf_state)
+	if import_error != OK:
+		push_error("Could not import the OBA V2 soldier GLB. Error: %s" % error_string(import_error))
+		return false
+
+	var soldier_scene := gltf_document.generate_scene(gltf_state)
+	if soldier_scene == null:
+		push_error("The soldier GLB imported but did not generate a scene.")
+		return false
+
+	soldier_scene.name = "RiggedSciFiSoldier"
+	visual.add_child(soldier_scene)
+
+	var animation_nodes := soldier_scene.find_children("*", "AnimationPlayer", true, false)
+	if not animation_nodes.is_empty():
+		soldier_animation_player = animation_nodes[0] as AnimationPlayer
+		_play_soldier_animation("Idle")
+	else:
+		push_warning("The imported soldier has no AnimationPlayer node.")
+	return true
+
+
+func _play_soldier_animation(requested_name: String) -> void:
+	if soldier_animation_player == null:
+		return
+	var matched_name := ""
+	for animation_name in soldier_animation_player.get_animation_list():
+		if String(animation_name).to_lower() == requested_name.to_lower():
+			matched_name = String(animation_name)
+			break
+	if matched_name.is_empty() or matched_name == active_soldier_animation:
+		return
+	active_soldier_animation = matched_name
+	soldier_animation_player.play(matched_name, 0.16)
+	soldier_animation_player.speed_scale = 1.0
+
+
+func _build_placeholder_character() -> void:
 	_add_capsule(visual, 0.245, 0.72, Vector3(0, 1.18, 0), ARMOR_LIGHT)
 	_add_box(visual, Vector3(0.43, 0.48, 0.16), Vector3(0, 1.24, -0.205), ARMOR)
 	_add_box(visual, Vector3(0.34, 0.13, 0.18), Vector3(0, 1.49, -0.22), TEAL)
 	_add_box(visual, Vector3(0.12, 0.26, 0.08), Vector3(0, 1.17, -0.30), ORANGE)
 	_add_box(visual, Vector3(0.48, 0.12, 0.23), Vector3(0, 0.78, 0), ARMOR)
-
 	_add_cylinder(visual, 0.105, 0.16, Vector3(0, 1.60, 0), ARMOR)
 	_add_sphere(visual, Vector3(0.145, 0.18, 0.14), Vector3(0, 1.78, 0), ARMOR_LIGHT)
 	_add_sphere(visual, Vector3(0.17, 0.12, 0.17), Vector3(0, 1.88, 0.015), ARMOR)
 	_add_box(visual, Vector3(0.22, 0.075, 0.045), Vector3(0, 1.79, -0.137), VISOR)
 	_add_box(visual, Vector3(0.28, 0.055, 0.08), Vector3(0, 1.70, -0.10), TEAL)
-
 	_add_box(visual, Vector3(0.34, 0.48, 0.20), Vector3(0, 1.22, 0.20), ARMOR)
 	_add_box(visual, Vector3(0.38, 0.10, 0.23), Vector3(0, 1.43, 0.20), ARMOR_LIGHT)
 	_add_box(visual, Vector3(0.10, 0.28, 0.12), Vector3(-0.25, 1.16, 0), ORANGE)
@@ -92,6 +151,7 @@ func _build_character() -> void:
 		_add_capsule(pivot, 0.125, 0.55, Vector3(0, -0.31, 0), ARMOR_LIGHT)
 		_add_box(pivot, Vector3(0.23, 0.15, 0.34), Vector3(0, -0.62, -0.055), ARMOR)
 		_add_box(pivot, Vector3(0.20, 0.09, 0.20), Vector3(0, -0.15, -0.015), TEAL)
+
 
 func _make_pivot(parent: Node3D, pos: Vector3) -> Node3D:
 	var pivot := Node3D.new()
@@ -223,11 +283,21 @@ func _physics_process(delta: float) -> void:
 	else:
 		walk_cycle = lerp(walk_cycle, 0.0, delta * 8.0)
 
-	var swing := sin(walk_cycle) * 0.48 if direction.length() > 0.1 else 0.0
-	left_arm_pivot.rotation.x = swing
-	right_arm_pivot.rotation.x = -swing
-	left_leg_pivot.rotation.x = -swing
-	right_leg_pivot.rotation.x = swing
+	if soldier_animation_player != null:
+		if direction.length() <= 0.1:
+			_play_soldier_animation("Idle")
+		elif speed > walk_speed:
+			_play_soldier_animation("Run")
+			soldier_animation_player.speed_scale = 1.18
+		else:
+			_play_soldier_animation("Walk")
+			soldier_animation_player.speed_scale = 1.0
+	else:
+		var swing := sin(walk_cycle) * 0.48 if direction.length() > 0.1 else 0.0
+		left_arm_pivot.rotation.x = swing
+		right_arm_pivot.rotation.x = -swing
+		left_leg_pivot.rotation.x = -swing
+		right_leg_pivot.rotation.x = swing
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
