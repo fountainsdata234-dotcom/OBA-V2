@@ -42,6 +42,9 @@ func _setup_environment() -> void:
 	env.ambient_light_color = Color(0.72, 0.78, 0.80)
 	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.22, 0.34, 0.46)
+	env.fog_density = 0.0014
 	world.environment = env
 	add_child(world)
 
@@ -325,19 +328,100 @@ func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
 	_add_box(Vector3(origin.x, base_y + 2.0, origin.z - width * 0.5), Vector3(7.0, 4.0, 0.35), CYAN, true)
 
 func _create_city_silhouette(origin: Vector3) -> void:
-	for i in range(11):
-		var x_offset := float(i - 5) * 13.0
-		var height := rng.randf_range(18.0, 48.0)
-		var width := rng.randf_range(7.0, 11.0)
-		var building_x := origin.x + x_offset
-		var building_z := origin.z + rng.randf_range(-9.0, 9.0)
-		var ground_y := _terrain_height(building_x, building_z)
-		var building_position := Vector3(building_x, ground_y + height * 0.5, building_z)
-		var building := _add_box(building_position, Vector3(width, height, width * 0.8), Color(0.10, 0.17, 0.22), true)
-		var building_mesh := building.get_child(0) as MeshInstance3D
-		building_mesh.material_override = _material(Color(0.10, 0.17, 0.22), 0.82, 0.25)
-		_add_building_windows(building_position, width, height)
-		_add_box(building_position + Vector3(0, height * 0.18, -width * 0.41), Vector3(width * 0.72, 0.18, 0.12), CYAN, false)
+	# A compact, layered skyline district with a central megatower.
+	# The whole district sits on the flattened city construction pad.
+	var positions := [-30.0, -10.0, 10.0, 30.0]
+	for z_offset in positions:
+		for x_offset in positions:
+			if absf(x_offset) == 10.0 and absf(z_offset) == 10.0:
+				continue
+			var tower_x := origin.x + x_offset
+			var tower_z := origin.z + z_offset
+			var height := rng.randf_range(22.0, 43.0)
+			var width := rng.randf_range(8.0, 10.5)
+			var depth := rng.randf_range(8.0, 10.5)
+			var accent := CYAN if rng.randf() > 0.32 else WARM_LIGHT
+			_create_city_tower(Vector3(tower_x, 0.0, tower_z), width, depth, height, accent, false)
+
+	_create_city_tower(origin, 15.0, 15.0, 64.0, Color(0.08, 0.82, 1.0), true)
+
+	# Raised transit links visually connect the inner blocks above street level.
+	var bridge_y := _terrain_height(origin.x, origin.z) + 17.0
+	for side in [-1.0, 1.0]:
+		_add_box(
+			Vector3(origin.x + side * 20.0, bridge_y, origin.z),
+			Vector3(2.2, 1.0, 20.0),
+			DARK_METAL,
+			true
+		)
+		_add_emissive_panel(
+			Vector3(origin.x + side * 20.0, bridge_y + 0.56, origin.z),
+			Vector3(1.5, 0.08, 18.0),
+			CYAN,
+			Color(0.02, 0.38, 0.72)
+		)
+
+
+func _create_city_tower(center: Vector3, width: float, depth: float, height: float, accent: Color, landmark: bool) -> void:
+	var ground_y := _terrain_height(center.x, center.z)
+	var base_y := ground_y + 0.9
+	var building_position := Vector3(center.x, base_y + height * 0.5, center.z)
+	var body_color := Color(0.045, 0.085, 0.12) if landmark else Color(0.075, 0.12, 0.16)
+
+	# Heavy foundation and solid tower core.
+	_add_box(Vector3(center.x, ground_y + 0.42, center.z), Vector3(width + 2.4, 0.84, depth + 2.4), DARK_METAL, true)
+	var body := _add_box(building_position, Vector3(width, height, depth), body_color, true)
+	var body_mesh := body.get_child(0) as MeshInstance3D
+	body_mesh.material_override = _material(body_color, 0.72, 0.48)
+
+	# Reinforced lower podium and three architectural belt lines.
+	_add_box(Vector3(center.x, base_y + 1.0, center.z), Vector3(width + 0.8, 0.35, depth + 0.8), METAL, false)
+	for level in [0.24, 0.52, 0.80]:
+		var band_y := base_y + height * level
+		_add_emissive_panel(Vector3(center.x, band_y, center.z - depth * 0.5 - 0.07), Vector3(width * 0.92, 0.16, 0.12), accent, accent * 0.52)
+		_add_emissive_panel(Vector3(center.x, band_y, center.z + depth * 0.5 + 0.07), Vector3(width * 0.92, 0.16, 0.12), accent, accent * 0.52)
+		_add_emissive_panel(Vector3(center.x - width * 0.5 - 0.07, band_y, center.z), Vector3(0.12, 0.16, depth * 0.92), accent, accent * 0.52)
+		_add_emissive_panel(Vector3(center.x + width * 0.5 + 0.07, band_y, center.z), Vector3(0.12, 0.16, depth * 0.92), accent, accent * 0.52)
+
+	# Continuous illuminated window bands on all four facades.
+	var floors := clampi(int(height / 4.3), 4, 12)
+	for floor_index in range(1, floors):
+		var window_y := base_y + float(floor_index) * (height / float(floors))
+		var window_color := Color(0.08, 0.56, 0.78) if floor_index % 3 != 0 else Color(0.92, 0.42, 0.18)
+		var window_glow := Color(0.025, 0.30, 0.58) if floor_index % 3 != 0 else Color(0.52, 0.12, 0.025)
+		_add_emissive_panel(Vector3(center.x, window_y, center.z - depth * 0.5 - 0.065), Vector3(width * 0.70, 0.78, 0.10), window_color, window_glow)
+		_add_emissive_panel(Vector3(center.x, window_y, center.z + depth * 0.5 + 0.065), Vector3(width * 0.70, 0.78, 0.10), window_color, window_glow)
+		_add_emissive_panel(Vector3(center.x - width * 0.5 - 0.065, window_y, center.z), Vector3(0.10, 0.78, depth * 0.70), window_color, window_glow)
+		_add_emissive_panel(Vector3(center.x + width * 0.5 + 0.065, window_y, center.z), Vector3(0.10, 0.78, depth * 0.70), window_color, window_glow)
+
+	# Tall corner light rails create a recognizable silhouette at distance.
+	for x_side in [-1.0, 1.0]:
+		for z_side in [-1.0, 1.0]:
+			_add_emissive_panel(
+				Vector3(center.x + x_side * (width * 0.5 + 0.045), base_y + height * 0.5, center.z + z_side * (depth * 0.5 + 0.045)),
+				Vector3(0.13, height * 0.82, 0.13),
+				accent,
+				accent * 0.48
+			)
+
+	# Distinct rooftop crown and antenna.
+	var crown_height := 2.4 if landmark else 1.5
+	_add_box(Vector3(center.x, base_y + height + crown_height * 0.5, center.z), Vector3(width * 0.64, crown_height, depth * 0.64), METAL, true)
+	var antenna := MeshInstance3D.new()
+	var antenna_mesh := CylinderMesh.new()
+	antenna_mesh.top_radius = 0.045
+	antenna_mesh.bottom_radius = 0.11
+	antenna_mesh.height = 4.0 if landmark else 2.2
+	antenna.mesh = antenna_mesh
+	antenna.position = Vector3(center.x, base_y + height + crown_height + antenna_mesh.height * 0.5, center.z)
+	antenna.material_override = _material(accent, 0.3, 0.55)
+	add_child(antenna)
+	_add_emissive_panel(
+		Vector3(center.x, antenna.position.y + antenna_mesh.height * 0.42, center.z),
+		Vector3(0.48, 0.18, 0.48),
+		accent,
+		accent * 0.65
+	)
 
 func _add_building_windows(center: Vector3, width: float, height: float) -> void:
 	var floors := int(height / 4.2)
