@@ -3,15 +3,16 @@ extends Control
 var player: CharacterBody3D
 var joystick_touch := -1
 var look_touch := -1
+var sprint_touch := -1
 var joystick_value := Vector2.ZERO
-var look_last := Vector2.ZERO
 var jump_button := Rect2()
 var sprint_button := Rect2()
 var joystick_radius := 68.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_PASS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
 	player = get_tree().current_scene.get_node_or_null("Player") as CharacterBody3D
 	queue_redraw()
@@ -39,21 +40,23 @@ func _gui_input(event: InputEvent) -> void:
 			if jump_button.has_point(event.position) and player:
 				player.request_jump()
 			elif sprint_button.has_point(event.position) and player:
+				sprint_touch = event.index
 				player.set_sprinting(true)
 			elif event.position.x < size.x * 0.45 and joystick_touch == -1:
 				joystick_touch = event.index
 				_update_joystick(event.position)
 			elif event.position.x > size.x * 0.45 and look_touch == -1:
 				look_touch = event.index
-				look_last = event.position
 		else:
 			if event.index == joystick_touch:
 				joystick_touch = -1
 				joystick_value = Vector2.ZERO
 			if event.index == look_touch:
 				look_touch = -1
-			if player:
-				player.set_sprinting(false)
+			if event.index == sprint_touch:
+				sprint_touch = -1
+				if player:
+					player.set_sprinting(false)
 			queue_redraw()
 	elif event is InputEventScreenDrag:
 		if event.index == joystick_touch:
