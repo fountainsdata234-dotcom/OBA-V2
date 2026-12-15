@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
-@export var walk_speed := 9.5
-@export var sprint_speed := 14.5
+@export var walk_speed := 13.5
+@export var sprint_speed := 19.5
 @export var jump_velocity := 5.2
 @export var mouse_sensitivity := 0.0025
 @export var touch_sensitivity := 0.004
@@ -36,11 +36,11 @@ func _ready() -> void:
 	# Keep the controller capsule aligned with the reduced imported soldier.
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	up_direction = Vector3.UP
-	floor_max_angle = deg_to_rad(50.0)
-	floor_snap_length = 0.34
+	floor_max_angle = deg_to_rad(58.0)
+	floor_snap_length = 0.85
 	floor_stop_on_slope = true
 	floor_constant_speed = true
-	safe_margin = 0.002
+	safe_margin = 0.015
 	max_slides = 8
 	collision_layer = 1
 	collision_mask = 1
@@ -352,10 +352,10 @@ func _physics_process(delta: float) -> void:
 		elif direction.length() > 0.1:
 			if speed > walk_speed:
 				_play_soldier_animation("Run")
-				soldier_animation_player.speed_scale = 1.18
+				soldier_animation_player.speed_scale = 1.42
 			else:
 				_play_soldier_animation("Walk")
-				soldier_animation_player.speed_scale = 1.0
+				soldier_animation_player.speed_scale = 1.24
 		else:
 			_play_soldier_animation("Idle")
 			soldier_animation_player.speed_scale = 1.0
