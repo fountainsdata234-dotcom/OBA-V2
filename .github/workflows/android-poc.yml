@@ -22,11 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
-    env:
-      GODOT_VERSION: "4.7.2"
-      ANDROID_HOME: ${{ runner.temp }}/android-sdk
-      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -43,7 +38,7 @@ jobs:
       - name: Install Android SDK packages required by Godot 4.7
         shell: bash
         run: |
-          sdkmanager --sdk_root="$ANDROID_HOME" \
+          sdkmanager \
             "platform-tools" \
             "build-tools;35.0.1" \
             "platforms;android-35" \
