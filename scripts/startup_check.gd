@@ -1433,18 +1433,6 @@ func _create_imported_environment_assets() -> void:
 		flying_asset_origins.append(drone.position)
 
 
-func _collect_helicopter_rotors(node: Node3D) -> void:
-	for child in node.get_children():
-		if child is Node3D:
-			var rotor_node := child as Node3D
-			var node_name := rotor_node.name.to_lower()
-			if node_name.contains("main_rotor"):
-				helicopter_main_rotors.append(rotor_node)
-			elif node_name.contains("tail_rotor"):
-				helicopter_tail_rotors.append(rotor_node)
-			_collect_helicopter_rotors(rotor_node)
-
-
 # Imported scene assets are aligned by mesh bounds and placed on pre-flattened terrain pads.
 func _collect_helicopter_rotors(node: Node3D) -> void:
 	for child in node.get_children():
