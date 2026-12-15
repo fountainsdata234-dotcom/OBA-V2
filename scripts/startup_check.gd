@@ -1448,8 +1448,8 @@ func _create_helicopter_landing_pads() -> void:
 	_place_imported_environment_model("res://assets/environment/space/sci-fi-platform-large.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
 	_place_imported_environment_model("res://assets/environment/space/sci-fi-platform-large.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
 	# Textured CC0 helicopter mesh, scaled to a full-size airframe.
-	_place_imported_environment_model("res://assets/environment/mint/helicopter-civilian.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 12.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/mint/helicopter-civilian.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(215.0), false)
+	_place_imported_environment_model("res://assets/environment/mint/helicopter-medium-utility.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 12.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/mint/helicopter-medium-utility.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(215.0), false)
 	var pad_centers: Array[Vector3] = [
 		Vector3(105.0, pad_a_y, 50.0),
 		Vector3(-90.0, pad_b_y, 145.0)
