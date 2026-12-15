@@ -3,122 +3,232 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 
-const MAT_FLOOR := Color(0.055, 0.075, 0.095)
-const MAT_DARK := Color(0.075, 0.11, 0.15)
-const MAT_ARMOR := Color(0.12, 0.22, 0.28)
-const MAT_ACCENT := Color(0.08, 0.72, 0.82)
-const MAT_WARM := Color(0.95, 0.38, 0.12)
+const WORLD_SIZE := 420.0
+const TERRAIN_CELLS := 72
+const TERRAIN_MATERIAL := Color(0.19, 0.25, 0.20)
+const ROAD_MATERIAL := Color(0.12, 0.15, 0.17)
+const DARK_METAL := Color(0.055, 0.085, 0.12)
+const METAL := Color(0.16, 0.23, 0.27)
+const CYAN := Color(0.04, 0.68, 0.78)
+const WARM_LIGHT := Color(1.0, 0.43, 0.16)
+
+var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	rng.seed = 240517
 	_setup_environment()
-	_create_arena()
-	var player := CharacterBody3D.new()
-	player.name = "Player"
-	player.set_script(PLAYER_SCRIPT)
-	add_child(player)
-	player.position = Vector3(0, 0.12, 14)
-	var hud := Control.new()
-	hud.name = "MobileHUD"
-	hud.set_script(HUD_SCRIPT)
-	get_tree().root.add_child.call_deferred(hud)
-	print("OBA V2 — expanded sci-fi training grounds ready.")
+	_create_open_terrain()
+	_create_road_network()
+	_create_landmarks()
+	_scatter_world_details()
+	_spawn_player()
+	_spawn_hud()
+	print("OBA V2 — open-world frontier loaded.")
 
 func _setup_environment() -> void:
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.012, 0.025, 0.065)
-	sky_mat.sky_horizon_color = Color(0.12, 0.22, 0.31)
-	sky_mat.ground_bottom_color = Color(0.025, 0.035, 0.05)
-	sky_mat.ground_horizon_color = Color(0.10, 0.15, 0.19)
-	sky.sky_material = sky_mat
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.025, 0.075, 0.15)
+	sky_material.sky_horizon_color = Color(0.48, 0.59, 0.66)
+	sky_material.ground_bottom_color = Color(0.12, 0.16, 0.15)
+	sky_material.ground_horizon_color = Color(0.35, 0.43, 0.40)
+	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.66, 0.78)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color(0.72, 0.78, 0.80)
+	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = env
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_color = Color(0.72, 0.83, 1.0)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-42, -32, 0)
+	sun.light_color = Color(1.0, 0.86, 0.68)
+	sun.light_energy = 1.25
 	sun.shadow_enabled = false
 	add_child(sun)
 
-func _create_arena() -> void:
-	_add_static_box(Vector3(0, -0.25, 0), Vector3(120, 0.5, 120), MAT_FLOOR)
-	_add_box(Vector3(0, 0.015, 0), Vector3(118, 0.025, 118), Color(0.075, 0.105, 0.13), false)
+func _terrain_height(x: float, z: float) -> float:
+	var broad := sin(x * 0.018) * 2.8 + cos(z * 0.021) * 2.3
+	var detail := sin((x + z) * 0.047) * 0.65 + cos((x - z) * 0.039) * 0.55
+	var distance_from_spawn := Vector2(x, z).length()
+	var flatten := clamp(distance_from_spawn / 34.0, 0.0, 1.0)
+	return (broad + detail) * flatten
 
-	# Long runway markings and modular floor panels.
-	for i in range(-5, 6):
-		var offset := float(i) * 10.0
-		_add_box(Vector3(offset, 0.025, 0), Vector3(0.045, 0.018, 112), Color(0.11, 0.17, 0.20), false)
-		_add_box(Vector3(0, 0.026, offset), Vector3(112, 0.018, 0.045), Color(0.11, 0.17, 0.20), false)
-	for z in [-26.0, -18.0, 18.0, 26.0]:
-		_add_box(Vector3(0, 0.045, z), Vector3(14, 0.035, 0.16), MAT_ACCENT, false)
-		_add_box(Vector3(-7.2, 0.045, z), Vector3(0.16, 0.035, 1.2), MAT_ACCENT, false)
-		_add_box(Vector3(7.2, 0.045, z), Vector3(0.16, 0.035, 1.2), MAT_ACCENT, false)
+func _create_open_terrain() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := WORLD_SIZE * 0.5
+	var step := WORLD_SIZE / float(TERRAIN_CELLS)
 
-	# Central combat lanes and cover.
-	_add_static_box(Vector3(-12, 1.0, -12), Vector3(8, 2, 2), MAT_DARK)
-	_add_static_box(Vector3(12, 1.0, -12), Vector3(8, 2, 2), MAT_DARK)
-	_add_static_box(Vector3(-12, 0.7, 3), Vector3(5, 1.4, 2), MAT_ARMOR)
-	_add_static_box(Vector3(12, 0.7, 3), Vector3(5, 1.4, 2), MAT_ARMOR)
-	_add_static_box(Vector3(0, 0.65, -34), Vector3(20, 1.3, 2), MAT_DARK)
-	_add_static_box(Vector3(-24, 0.9, -4), Vector3(2, 1.8, 12), MAT_DARK)
-	_add_static_box(Vector3(24, 0.9, -4), Vector3(2, 1.8, 12), MAT_DARK)
-	_add_static_box(Vector3(-22, 0.55, 22), Vector3(9, 1.1, 2), MAT_ARMOR)
-	_add_static_box(Vector3(22, 0.55, 22), Vector3(9, 1.1, 2), MAT_ARMOR)
+	for z_index in range(TERRAIN_CELLS):
+		for x_index in range(TERRAIN_CELLS):
+			var x0 := -half + float(x_index) * step
+			var x1 := x0 + step
+			var z0 := -half + float(z_index) * step
+			var z1 := z0 + step
+			var a := Vector3(x0, _terrain_height(x0, z0), z0)
+			var b := Vector3(x0, _terrain_height(x0, z1), z1)
+			var c := Vector3(x1, _terrain_height(x1, z0), z0)
+			var d := Vector3(x1, _terrain_height(x1, z1), z1)
+			surface.add_vertex(a)
+			surface.add_vertex(b)
+			surface.add_vertex(c)
+			surface.add_vertex(c)
+			surface.add_vertex(b)
+			surface.add_vertex(d)
 
-	# Large hangars at the far end make the space feel like a real military installation.
-	_create_hangar(Vector3(-31, 0, -37), Vector3(22, 13, 18))
-	_create_hangar(Vector3(31, 0, -37), Vector3(22, 13, 18))
+	surface.generate_normals()
+	var terrain_mesh := surface.commit()
+	var terrain := MeshInstance3D.new()
+	terrain.name = "OpenWorldTerrain"
+	terrain.mesh = terrain_mesh
+	var terrain_material := StandardMaterial3D.new()
+	terrain_material.albedo_color = TERRAIN_MATERIAL
+	terrain_material.roughness = 1.0
+	terrain_material.vertex_color_use_as_albedo = false
+	terrain.material_override = terrain_material
+	add_child(terrain)
 
-	# Perimeter walls, watch towers and illuminated beacons.
-	_add_static_box(Vector3(0, 2.0, -57), Vector3(120, 4, 1.5), MAT_DARK)
-	_add_static_box(Vector3(0, 2.0, 57), Vector3(120, 4, 1.5), MAT_DARK)
-	_add_static_box(Vector3(-57, 2.0, 0), Vector3(1.5, 4, 120), MAT_DARK)
-	_add_static_box(Vector3(57, 2.0, 0), Vector3(1.5, 4, 120), MAT_DARK)
-	for x in [-48.0, 48.0]:
-		for z in [-48.0, 48.0]:
-			_create_watch_tower(Vector3(x, 0, z))
-	for x in [-42.0, -14.0, 14.0, 42.0]:
-		_add_box(Vector3(x, 5.0, -55.8), Vector3(0.35, 0.35, 0.2), MAT_ACCENT, false)
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "TerrainCollision"
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+	terrain_body.add_child(terrain_collision)
+	add_child(terrain_body)
 
-func _create_hangar(origin: Vector3, dimensions: Vector3) -> void:
-	_add_static_box(origin + Vector3(0, dimensions.y * 0.5, 0), dimensions, MAT_DARK)
-	_add_box(origin + Vector3(0, 2.0, -dimensions.z * 0.505), Vector3(dimensions.x * 0.72, 4.0, 0.18), Color(0.035, 0.06, 0.085), false)
-	_add_box(origin + Vector3(0, 4.2, -dimensions.z * 0.51), Vector3(dimensions.x * 0.76, 0.16, 0.2), MAT_ACCENT, false)
+	# Broad, low-poly ridge silhouettes extend the landscape toward the horizon.
+	for i in range(18):
+		var angle := TAU * float(i) / 18.0
+		var distance := rng.randf_range(175.0, 205.0)
+		var ridge := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		ridge.mesh = mesh
+		ridge.position = Vector3(cos(angle) * distance, 8.0, sin(angle) * distance)
+		ridge.scale = Vector3(rng.randf_range(18.0, 32.0), rng.randf_range(9.0, 19.0), rng.randf_range(16.0, 28.0))
+		ridge.material_override = _material(Color(0.16, 0.23, 0.24), 1.0, 0.0)
+		add_child(ridge)
+
+func _create_road_network() -> void:
+	_add_road(Vector3(0, 0, -65), Vector3(15, 0.12, 310))
+	_add_road(Vector3(-72, 0, -18), Vector3(150, 0.12, 12))
+	_add_road(Vector3(72, 0, 68), Vector3(130, 0.12, 10))
+	_add_road(Vector3(0, 0, 75), Vector3(11, 0.12, 110))
+
+func _add_road(center: Vector3, dimensions: Vector3) -> void:
+	var road := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	road.mesh = mesh
+	road.position = center + Vector3(0, 0.04, 0)
+	road.material_override = _material(ROAD_MATERIAL, 0.92, 0.05)
+	add_child(road)
+
+	# Broken shoulder markings keep the road readable without a boxed-in arena feel.
+	if dimensions.x < dimensions.z:
+		for side in [-1.0, 1.0]:
+			_add_box(Vector3(center.x + side * dimensions.x * 0.5, 0.11, center.z), Vector3(0.12, 0.025, dimensions.z), CYAN, false)
+	else:
+		for side in [-1.0, 1.0]:
+			_add_box(Vector3(center.x, 0.11, center.z + side * dimensions.z * 0.5), Vector3(dimensions.x, 0.025, 0.12), CYAN, false)
+
+func _create_landmarks() -> void:
+	_create_outpost(Vector3(-48, 0, -72))
+	_create_outpost(Vector3(58, 0, 54))
+	_create_pyramid(Vector3(112, 0, -132), 36.0, 32.0)
+	_create_city_silhouette(Vector3(-145, 0, -142))
+
+func _create_outpost(origin: Vector3) -> void:
+	var base_y := _terrain_height(origin.x, origin.z)
+	_add_box(Vector3(origin.x, base_y + 0.25, origin.z), Vector3(34, 0.5, 26), DARK_METAL, true)
 	for side in [-1.0, 1.0]:
-		_add_box(origin + Vector3(side * dimensions.x * 0.43, dimensions.y * 0.5, -dimensions.z * 0.53), Vector3(0.35, dimensions.y, 0.3), MAT_ARMOR, false)
-		_add_box(origin + Vector3(side * dimensions.x * 0.43, 1.0, -dimensions.z * 0.54), Vector3(0.18, 1.2, 0.22), MAT_WARM, false)
+		_add_box(Vector3(origin.x + side * 14.0, base_y + 4.0, origin.z - 7.0), Vector3(2.0, 8.0, 2.0), METAL, true)
+		_add_box(Vector3(origin.x + side * 14.0, base_y + 8.2, origin.z - 7.0), Vector3(3.0, 0.25, 3.0), CYAN, false)
+	_add_box(Vector3(origin.x, base_y + 3.0, origin.z - 9.0), Vector3(18, 6, 1.0), DARK_METAL, true)
+	_add_box(Vector3(origin.x, base_y + 6.2, origin.z - 9.0), Vector3(12, 0.18, 0.2), WARM_LIGHT, false)
+	_add_box(Vector3(origin.x, base_y + 1.5, origin.z + 8.0), Vector3(10, 3, 5), METAL, true)
 
-func _create_watch_tower(origin: Vector3) -> void:
-	_add_static_box(origin + Vector3(0, 3.5, 0), Vector3(2.2, 7, 2.2), MAT_ARMOR)
-	_add_static_box(origin + Vector3(0, 7.4, 0), Vector3(4.2, 1.0, 4.2), MAT_DARK)
-	_add_box(origin + Vector3(0, 8.1, -1.9), Vector3(2.2, 0.18, 0.15), MAT_ACCENT, false)
-	_add_box(origin + Vector3(0, 8.1, 1.9), Vector3(2.2, 0.18, 0.15), MAT_ACCENT, false)
+func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
+	var pyramid := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(width, height, width)
+	pyramid.mesh = prism
+	pyramid.position = origin + Vector3(0, height * 0.5, 0)
+	pyramid.rotation.y = deg_to_rad(45.0)
+	pyramid.material_override = _material(Color(0.38, 0.34, 0.25), 0.88, 0.16)
+	add_child(pyramid)
+	_add_box(origin + Vector3(0, 0.25, 0), Vector3(width + 5.0, 0.5, width + 5.0), DARK_METAL, true)
+	_add_box(origin + Vector3(0, 2.0, -width * 0.5), Vector3(7.0, 4.0, 0.35), CYAN, false)
 
-func _add_static_box(pos: Vector3, dimensions: Vector3, color: Color) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = dimensions
-	mesh.mesh = box
-	var material := _material(color, 0.72, 0.12)
-	mesh.material_override = material
-	body.add_child(mesh)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = dimensions
-	collision.shape = shape
-	body.add_child(collision)
-	add_child(body)
+func _create_city_silhouette(origin: Vector3) -> void:
+	for i in range(11):
+		var x_offset := float(i - 5) * 13.0
+		var height := rng.randf_range(18.0, 48.0)
+		var width := rng.randf_range(7.0, 11.0)
+		var building := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(width, height, width * 0.8)
+		building.mesh = mesh
+		building.position = origin + Vector3(x_offset, height * 0.5, rng.randf_range(-9.0, 9.0))
+		building.material_override = _material(Color(0.10, 0.17, 0.22), 0.82, 0.25)
+		add_child(building)
+		_add_box(building.position + Vector3(0, height * 0.18, -width * 0.41), Vector3(width * 0.72, 0.18, 0.12), CYAN, false)
+
+func _scatter_world_details() -> void:
+	for i in range(115):
+		var x := rng.randf_range(-185.0, 185.0)
+		var z := rng.randf_range(-185.0, 185.0)
+		if Vector2(x, z).length() < 27.0:
+			continue
+		if abs(x) < 10.0 and abs(z + 65.0) < 18.0:
+			continue
+		var height := rng.randf_range(0.7, 2.4)
+		var rock := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 1.6
+		rock.mesh = mesh
+		rock.position = Vector3(x, _terrain_height(x, z) + height * 0.35, z)
+		rock.scale = Vector3(height * 1.3, height * 0.7, height)
+		rock.material_override = _material(Color(0.25, 0.27, 0.24), 1.0, 0.0)
+		add_child(rock)
+
+	for i in range(34):
+		var x := rng.randf_range(-175.0, 175.0)
+		var z := rng.randf_range(-175.0, 175.0)
+		if Vector2(x, z).length() < 35.0:
+			continue
+		_create_sci_fi_beacon(Vector3(x, _terrain_height(x, z), z))
+
+func _create_sci_fi_beacon(origin: Vector3) -> void:
+	var stem := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.12
+	cylinder.bottom_radius = 0.2
+	cylinder.height = 2.6
+	stem.mesh = cylinder
+	stem.position = origin + Vector3(0, 1.3, 0)
+	stem.material_override = _material(DARK_METAL, 0.55, 0.5)
+	add_child(stem)
+	_add_box(origin + Vector3(0, 2.5, 0), Vector3(0.55, 0.16, 0.55), CYAN, false)
+
+func _spawn_player() -> void:
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	player.set_script(PLAYER_SCRIPT)
+	add_child(player)
+	player.position = Vector3(0, 0.2, 12)
+
+func _spawn_hud() -> void:
+	var hud := Control.new()
+	hud.name = "MobileHUD"
+	hud.set_script(HUD_SCRIPT)
+	get_tree().root.add_child.call_deferred(hud)
 
 func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: bool = false) -> void:
 	var holder: Node3D
@@ -137,7 +247,7 @@ func _add_box(pos: Vector3, dimensions: Vector3, color: Color, with_collision: b
 	var box := BoxMesh.new()
 	box.size = dimensions
 	mesh.mesh = box
-	mesh.material_override = _material(color, 0.65, 0.18)
+	mesh.material_override = _material(color, 0.68, 0.18)
 	holder.add_child(mesh)
 	add_child(holder)
 
