@@ -4,8 +4,8 @@ const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 
 const WORLD_SIZE := 420.0
-const TERRAIN_CELLS := 72
-const TERRAIN_MATERIAL := Color(0.19, 0.25, 0.20)
+const TERRAIN_CELLS := 144
+const TERRAIN_MATERIAL := Color(0.32, 0.36, 0.29)
 const ROAD_MATERIAL := Color(0.12, 0.15, 0.17)
 const DARK_METAL := Color(0.055, 0.085, 0.12)
 const METAL := Color(0.16, 0.23, 0.27)
@@ -52,16 +52,51 @@ func _setup_environment() -> void:
 	sun.shadow_enabled = false
 	add_child(sun)
 
+func _raw_terrain_height(x: float, z: float) -> float:
+	var broad := sin(x * 0.014) * 3.2 + cos(z * 0.016) * 2.7
+	var rolling := sin((x + z * 0.7) * 0.027) * 1.15 + cos((x - z) * 0.023) * 0.9
+	var detail := sin((x + z) * 0.071) * 0.22 + cos((x - z) * 0.063) * 0.18
+	var hill_a := 13.0 * exp(-((x - 128.0) * (x - 128.0) + (z - 62.0) * (z - 62.0)) / 2500.0)
+	var hill_b := 10.0 * exp(-((x + 118.0) * (x + 118.0) + (z + 34.0) * (z + 34.0)) / 2100.0)
+	var hill_c := 15.0 * exp(-((x - 42.0) * (x - 42.0) + (z + 158.0) * (z + 158.0)) / 2900.0)
+	var spawn_distance := Vector2(x, z - 12.0).length()
+	var spawn_flatten: float = clampf(spawn_distance / 15.0, 0.0, 1.0)
+	return (broad + rolling + detail + hill_a + hill_b + hill_c) * spawn_flatten
+
 func _terrain_height(x: float, z: float) -> float:
-	var broad := sin(x * 0.018) * 2.8 + cos(z * 0.021) * 2.3
-	var detail := sin((x + z) * 0.047) * 0.65 + cos((x - z) * 0.039) * 0.55
-	# Wide, low ridges are part of the terrain heightfield, not floating props.
-	var hill_a := 9.0 * exp(-((x - 128.0) * (x - 128.0) + (z - 62.0) * (z - 62.0)) / 1900.0)
-	var hill_b := 7.0 * exp(-((x + 118.0) * (x + 118.0) + (z + 34.0) * (z + 34.0)) / 1500.0)
-	var hill_c := 11.0 * exp(-((x - 42.0) * (x - 42.0) + (z + 158.0) * (z + 158.0)) / 2300.0)
-	var distance_from_spawn := Vector2(x, z).length()
-	var flatten: float = clampf(distance_from_spawn / 34.0, 0.0, 1.0)
-	return (broad + detail + hill_a + hill_b + hill_c) * flatten
+	var height := _raw_terrain_height(x, z)
+	# Level engineered construction pads into the terrain instead of balancing
+	# structures on a single sampled point. Smooth edges preserve natural slopes.
+	var sites: Array[Vector3] = [
+		Vector3(30.0, _raw_terrain_height(30.0, -30.0), -30.0),
+		Vector3(-48.0, _raw_terrain_height(-48.0, -72.0), -72.0),
+		Vector3(58.0, _raw_terrain_height(58.0, 54.0), 54.0)
+	]
+	var radii := [19.0, 25.0, 25.0]
+	for i in range(sites.size()):
+		var site := sites[i]
+		var distance := Vector2(x - site.x, z - site.z).length()
+		if distance >= radii[i]:
+			continue
+		var inner_radius: float = radii[i] * 0.72
+		var t: float = clampf((distance - inner_radius) / (radii[i] - inner_radius), 0.0, 1.0)
+		var blend: float = t * t * (3.0 - 2.0 * t)
+		height = lerpf(site.y, height, blend)
+	return height
+
+func _terrain_color(height: float, x: float, z: float) -> Color:
+	var variation := sin(x * 0.11 + z * 0.07) * 0.035 + cos(z * 0.13 - x * 0.04) * 0.025
+	var slope_tint := clampf(abs(height) / 18.0, 0.0, 0.12)
+	var base := Color(0.34, 0.39, 0.29)
+	if height > 7.0:
+		base = Color(0.39, 0.37, 0.31)
+	elif height < -2.0:
+		base = Color(0.28, 0.33, 0.27)
+	return Color(
+		clampf(base.r + variation + slope_tint, 0.0, 1.0),
+		clampf(base.g + variation * 0.7, 0.0, 1.0),
+		clampf(base.b + variation * 0.45, 0.0, 1.0)
+	)
 
 func _create_open_terrain() -> void:
 	var surface := SurfaceTool.new()
@@ -75,15 +110,25 @@ func _create_open_terrain() -> void:
 			var x1 := x0 + step
 			var z0 := -half + float(z_index) * step
 			var z1 := z0 + step
-			var a := Vector3(x0, _terrain_height(x0, z0), z0)
-			var b := Vector3(x0, _terrain_height(x0, z1), z1)
-			var c := Vector3(x1, _terrain_height(x1, z0), z0)
-			var d := Vector3(x1, _terrain_height(x1, z1), z1)
+			var ha := _terrain_height(x0, z0)
+			var hb := _terrain_height(x0, z1)
+			var hc := _terrain_height(x1, z0)
+			var hd := _terrain_height(x1, z1)
+			var a := Vector3(x0, ha, z0)
+			var b := Vector3(x0, hb, z1)
+			var c := Vector3(x1, hc, z0)
+			var d := Vector3(x1, hd, z1)
+			surface.set_color(_terrain_color(ha, x0, z0))
 			surface.add_vertex(a)
+			surface.set_color(_terrain_color(hb, x0, z1))
 			surface.add_vertex(b)
+			surface.set_color(_terrain_color(hc, x1, z0))
 			surface.add_vertex(c)
+			surface.set_color(_terrain_color(hc, x1, z0))
 			surface.add_vertex(c)
+			surface.set_color(_terrain_color(hb, x0, z1))
 			surface.add_vertex(b)
+			surface.set_color(_terrain_color(hd, x1, z1))
 			surface.add_vertex(d)
 
 	surface.generate_normals()
@@ -94,7 +139,7 @@ func _create_open_terrain() -> void:
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.albedo_color = TERRAIN_MATERIAL
 	terrain_material.roughness = 1.0
-	terrain_material.vertex_color_use_as_albedo = false
+	terrain_material.vertex_color_use_as_albedo = true
 	terrain.material_override = terrain_material
 	add_child(terrain)
 
@@ -123,27 +168,59 @@ func _create_open_terrain() -> void:
 
 
 func _create_road_network() -> void:
-	_add_road(Vector3(0, 0, -65), Vector3(15, 0.12, 310))
-	_add_road(Vector3(-72, 0, -18), Vector3(150, 0.12, 12))
-	_add_road(Vector3(72, 0, 68), Vector3(130, 0.12, 10))
-	_add_road(Vector3(0, 0, 75), Vector3(11, 0.12, 110))
+	_add_road(Vector3(0, 0, -65), Vector3(17.0, 0.12, 310.0))
+	_add_road(Vector3(-72, 0, -18), Vector3(150.0, 0.12, 14.0))
+	_add_road(Vector3(72, 0, 68), Vector3(130.0, 0.12, 12.0))
+	_add_road(Vector3(0, 0, 75), Vector3(12.0, 0.12, 110.0))
 
 func _add_road(center: Vector3, dimensions: Vector3) -> void:
-	var road := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	road.mesh = mesh
-	road.position = center + Vector3(0, 0.04, 0)
-	road.material_override = _material(ROAD_MATERIAL, 0.92, 0.05)
-	add_child(road)
-
-	# Broken shoulder markings keep the road readable without a boxed-in arena feel.
-	if dimensions.x < dimensions.z:
-		for side in [-1.0, 1.0]:
-			_add_box(Vector3(center.x + side * dimensions.x * 0.5, 0.11, center.z), Vector3(0.12, 0.025, dimensions.z), CYAN, false)
-	else:
-		for side in [-1.0, 1.0]:
-			_add_box(Vector3(center.x, 0.11, center.z + side * dimensions.z * 0.5), Vector3(dimensions.x, 0.025, 0.12), CYAN, false)
+	# Roads are generated as terrain-conforming ribbons. Their collision is
+	# generated from the same mesh, so there are no floating slabs or gaps.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var is_vertical := dimensions.x < dimensions.z
+	var length := dimensions.z if is_vertical else dimensions.x
+	var width := dimensions.x if is_vertical else dimensions.z
+	var segments := maxi(2, int(ceil(length / 2.5)))
+	for i in range(segments):
+		var t0 := float(i) / float(segments)
+		var t1 := float(i + 1) / float(segments)
+		var a: Vector3
+		var b: Vector3
+		var c: Vector3
+		var d: Vector3
+		if is_vertical:
+			var z0 := center.z - length * 0.5 + t0 * length
+			var z1 := center.z - length * 0.5 + t1 * length
+			a = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z0) + 0.075, z0)
+			b = Vector3(center.x - width * 0.5, _terrain_height(center.x - width * 0.5, z1) + 0.075, z1)
+			c = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z0) + 0.075, z0)
+			d = Vector3(center.x + width * 0.5, _terrain_height(center.x + width * 0.5, z1) + 0.075, z1)
+		else:
+			var x0 := center.x - length * 0.5 + t0 * length
+			var x1 := center.x - length * 0.5 + t1 * length
+			a = Vector3(x0, _terrain_height(x0, center.z - width * 0.5) + 0.075, center.z - width * 0.5)
+			b = Vector3(x0, _terrain_height(x0, center.z + width * 0.5) + 0.075, center.z + width * 0.5)
+			c = Vector3(x1, _terrain_height(x1, center.z - width * 0.5) + 0.075, center.z - width * 0.5)
+			d = Vector3(x1, _terrain_height(x1, center.z + width * 0.5) + 0.075, center.z + width * 0.5)
+		surface.add_vertex(a)
+		surface.add_vertex(b)
+		surface.add_vertex(c)
+		surface.add_vertex(c)
+		surface.add_vertex(b)
+		surface.add_vertex(d)
+	surface.generate_normals()
+	var road_mesh := surface.commit()
+	var road_body := StaticBody3D.new()
+	road_body.name = "TerrainFollowingRoad"
+	var road_instance := MeshInstance3D.new()
+	road_instance.mesh = road_mesh
+	road_instance.material_override = _material(ROAD_MATERIAL, 0.94, 0.04)
+	road_body.add_child(road_instance)
+	var road_collision := CollisionShape3D.new()
+	road_collision.shape = road_mesh.create_trimesh_shape()
+	road_body.add_child(road_collision)
+	add_child(road_body)
 
 func _create_landmarks() -> void:
 	_create_outpost(Vector3(-48, 0, -72))
@@ -244,18 +321,15 @@ func _create_city_silhouette(origin: Vector3) -> void:
 		var x_offset := float(i - 5) * 13.0
 		var height := rng.randf_range(18.0, 48.0)
 		var width := rng.randf_range(7.0, 11.0)
-		var building := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(width, height, width * 0.8)
-		building.mesh = mesh
 		var building_x := origin.x + x_offset
 		var building_z := origin.z + rng.randf_range(-9.0, 9.0)
 		var ground_y := _terrain_height(building_x, building_z)
-		building.position = Vector3(building_x, ground_y + height * 0.5, building_z)
-		building.material_override = _material(Color(0.10, 0.17, 0.22), 0.82, 0.25)
-		add_child(building)
-		_add_building_windows(building.position, width, height)
-		_add_box(building.position + Vector3(0, height * 0.18, -width * 0.41), Vector3(width * 0.72, 0.18, 0.12), CYAN, false)
+		var building_position := Vector3(building_x, ground_y + height * 0.5, building_z)
+		var building := _add_box(building_position, Vector3(width, height, width * 0.8), Color(0.10, 0.17, 0.22), true)
+		var building_mesh := building.get_child(0) as MeshInstance3D
+		building_mesh.material_override = _material(Color(0.10, 0.17, 0.22), 0.82, 0.25)
+		_add_building_windows(building_position, width, height)
+		_add_box(building_position + Vector3(0, height * 0.18, -width * 0.41), Vector3(width * 0.72, 0.18, 0.12), CYAN, false)
 
 func _add_building_windows(center: Vector3, width: float, height: float) -> void:
 	var floors := int(height / 4.2)
@@ -289,16 +363,25 @@ func _scatter_world_details() -> void:
 		if abs(x) < 10.0 and abs(z + 65.0) < 18.0:
 			continue
 		var height := rng.randf_range(1.0, 4.2)
+		var rock_body := StaticBody3D.new()
+		rock_body.name = "GroundedRock"
+		rock_body.scale = Vector3(height * 1.55, height * 0.82, height * 1.25)
+		# The visual and sphere collider share the same transform and are sunk
+		# slightly into the sampled terrain to eliminate visible floating.
+		rock_body.position = Vector3(x, _terrain_height(x, z) + rock_body.scale.y * 0.82, z)
 		var rock := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
 		mesh.radius = 1.0
 		mesh.height = 1.6
 		rock.mesh = mesh
-		rock.scale = Vector3(height * 1.55, height * 0.82, height * 1.25)
-		# Seat the lower hemisphere into the sampled ground so rocks look embedded.
-		rock.position = Vector3(x, _terrain_height(x, z) + rock.scale.y * 0.78, z)
 		rock.material_override = _material(Color(0.25, 0.27, 0.24), 1.0, 0.0)
-		add_child(rock)
+		rock_body.add_child(rock)
+		var rock_collision := CollisionShape3D.new()
+		var rock_shape := SphereShape3D.new()
+		rock_shape.radius = 0.82
+		rock_collision.shape = rock_shape
+		rock_body.add_child(rock_collision)
+		add_child(rock_body)
 
 	for i in range(34):
 		var x := rng.randf_range(-175.0, 175.0)
@@ -308,16 +391,25 @@ func _scatter_world_details() -> void:
 		_create_sci_fi_beacon(Vector3(x, _terrain_height(x, z), z))
 
 func _create_sci_fi_beacon(origin: Vector3) -> void:
+	var beacon := StaticBody3D.new()
+	beacon.name = "GroundedBeacon"
+	beacon.position = origin + Vector3(0, 1.3, 0)
 	var stem := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.12
 	cylinder.bottom_radius = 0.2
 	cylinder.height = 2.6
 	stem.mesh = cylinder
-	stem.position = origin + Vector3(0, 1.3, 0)
 	stem.material_override = _material(DARK_METAL, 0.55, 0.5)
-	add_child(stem)
-	_add_box(origin + Vector3(0, 2.5, 0), Vector3(0.55, 0.16, 0.55), CYAN, false)
+	beacon.add_child(stem)
+	var beacon_collision := CollisionShape3D.new()
+	var beacon_shape := CylinderShape3D.new()
+	beacon_shape.height = 2.6
+	beacon_shape.radius = 0.2
+	beacon_collision.shape = beacon_shape
+	beacon.add_child(beacon_collision)
+	add_child(beacon)
+	_add_box(origin + Vector3(0, 2.5, 0), Vector3(0.55, 0.16, 0.55), CYAN, true)
 
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
