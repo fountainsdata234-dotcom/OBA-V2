@@ -212,3 +212,18 @@ func _physics_process(delta: float) -> void:
 	right_leg_pivot.rotation.x = swing
 	camera_pivot.rotation.y = look_yaw
 	camera_pivot.rotation.x = look_pitch
+
+
+func _build_camera() -> void:
+	camera_pivot = Node3D.new()
+	camera_pivot.name = "CameraPivot"
+	camera_pivot.position = Vector3(0, 1.48, 0)
+	add_child(camera_pivot)
+
+	camera = Camera3D.new()
+	camera.name = "ThirdPersonCamera"
+	camera.position = Vector3(0, 0.35, 5.4)
+	camera.fov = 75.0
+	camera.near = 0.08
+	camera.current = true
+	camera_pivot.add_child(camera)
