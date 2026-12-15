@@ -1438,6 +1438,7 @@ func _collect_helicopter_rotors(node: Node3D) -> void:
 			_collect_helicopter_rotors(rotor_node)
 
 
+# Imported scene assets are aligned by mesh bounds and placed on pre-flattened terrain pads.
 func _create_helicopter_landing_pads() -> void:
 	var pad_a_y := _terrain_height(105.0, 50.0)
 	var pad_b_y := _terrain_height(-90.0, 145.0)
@@ -1445,8 +1446,8 @@ func _create_helicopter_landing_pads() -> void:
 	_place_imported_environment_model("res://assets/environment/sci-fi-platform-large.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
 	_place_imported_environment_model("res://assets/environment/sci-fi-platform-large.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
 	# Textured CC0 helicopter mesh, scaled to a full-size airframe.
-	_place_imported_environment_model("res://assets/environment/helicopter-civilian.glb", Vector3(105.0, pad_a_y + 1.0, 50.0), 12.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/helicopter-civilian.glb", Vector3(-90.0, pad_b_y + 1.0, 145.0), 12.0, deg_to_rad(215.0), false)
+	_place_imported_environment_model("res://assets/environment/helicopter-civilian.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 12.0, deg_to_rad(90.0), false)
+	_place_imported_environment_model("res://assets/environment/helicopter-civilian.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(215.0), false)
 	var pad_centers: Array[Vector3] = [
 		Vector3(105.0, pad_a_y, 50.0),
 		Vector3(-90.0, pad_b_y, 145.0)
