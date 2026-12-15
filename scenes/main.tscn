@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/startup_check.gd" id="1_startup"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(40, 40)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_startup")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.1, 0)
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.85, -0.55, 0)
+shadow_enabled = true
+light_energy = 1.2
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 8, 12)
+rotation = Vector3(-0.55, 0, 0)
+current = true
