@@ -155,10 +155,13 @@ func _create_outpost(origin: Vector3) -> void:
 
 func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
 	var pyramid := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(width, height, width)
-	pyramid.mesh = prism
-	pyramid.position = origin + Vector3(0, height * 0.5, 0)
+	var pyramid_mesh := CylinderMesh.new()
+	pyramid_mesh.top_radius = 0.12
+	pyramid_mesh.bottom_radius = width * 0.68
+	pyramid_mesh.height = height
+	pyramid_mesh.radial_segments = 4
+	pyramid.mesh = pyramid_mesh
+	pyramid.position = origin + Vector3(0, height * 0.5 + _terrain_height(origin.x, origin.z), 0)
 	pyramid.rotation.y = deg_to_rad(45.0)
 	pyramid.material_override = _material(Color(0.38, 0.34, 0.25), 0.88, 0.16)
 	add_child(pyramid)
@@ -222,7 +225,7 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	add_child(player)
-	player.position = Vector3(0, 0.2, 12)
+	player.position = Vector3(0, _terrain_height(0.0, 12.0) + 0.25, 12)
 
 func _spawn_hud() -> void:
 	var hud := Control.new()
