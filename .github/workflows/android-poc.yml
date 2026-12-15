@@ -195,7 +195,8 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path . --quit-after 180 2>&1 | tee godot-runtime.log
-          if grep -E "SCRIPT ERROR|Failed to load script|ERROR: glTF|Error importing|Can't open file from path" godot-runtime.log; then
+          grep -Eq "imported environment model instances: [1-9][0-9]*" godot-runtime.log || { echo "No imported environment models were placed."; exit 1; }
+          if grep -E "SCRIPT ERROR|Failed to load script|ERROR: glTF|Error importing|Can't open file from path|ENVIRONMENT_MODEL_LOAD_FAILURE" godot-runtime.log; then
             echo "Godot runtime reported a script or model-loading error."
             exit 1
           fi
