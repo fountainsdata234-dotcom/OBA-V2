@@ -1395,20 +1395,28 @@ func _create_hangar_collision_shell(ground_y: float) -> void:
 	shell.collision_layer = 1
 	shell.collision_mask = 1
 	shell.position = Vector3(30.0, ground_y, -30.0)
-	var pieces: Array[Array] = [
-		[Vector3(49.0, 0.35, 74.0), Vector3(0.0, 0.18, 0.0)],
-		[Vector3(0.8, 20.0, 74.0), Vector3(-25.0, 10.0, 0.0)],
-		[Vector3(0.8, 20.0, 74.0), Vector3(25.0, 10.0, 0.0)],
-		[Vector3(49.0, 20.0, 0.8), Vector3(0.0, 10.0, 37.0)],
-		[Vector3(16.0, 18.0, 0.8), Vector3(-16.5, 9.0, -37.0)],
-		[Vector3(16.0, 18.0, 0.8), Vector3(16.5, 9.0, -37.0)]
+	var piece_sizes: Array[Vector3] = [
+		Vector3(49.0, 0.35, 74.0),
+		Vector3(0.8, 20.0, 74.0),
+		Vector3(0.8, 20.0, 74.0),
+		Vector3(49.0, 20.0, 0.8),
+		Vector3(16.0, 18.0, 0.8),
+		Vector3(16.0, 18.0, 0.8)
 	]
-	for piece in pieces:
+	var piece_positions: Array[Vector3] = [
+		Vector3(0.0, 0.18, 0.0),
+		Vector3(-25.0, 10.0, 0.0),
+		Vector3(25.0, 10.0, 0.0),
+		Vector3(0.0, 10.0, 37.0),
+		Vector3(-16.5, 9.0, -37.0),
+		Vector3(16.5, 9.0, -37.0)
+	]
+	for i in range(piece_sizes.size()):
 		var collision := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
-		shape.size = piece[0]
+		shape.size = piece_sizes[i]
 		collision.shape = shape
-		collision.position = piece[1]
+		collision.position = piece_positions[i]
 		shell.add_child(collision)
 	add_child(shell)
 
