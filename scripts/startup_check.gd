@@ -181,6 +181,8 @@ func _terrain_height(x: float, z: float) -> float:
 	height = _blend_flat_site(height, x, z, 145.0, -110.0, 30.0, _raw_terrain_height(145.0, -110.0))
 	height = _blend_flat_site(height, x, z, -190.0, 0.0, 20.0, _raw_terrain_height(-190.0, 0.0))
 	height = _blend_flat_site(height, x, z, 165.0, 75.0, 30.0, _raw_terrain_height(165.0, 75.0))
+	height = _blend_flat_site(height, x, z, -160.0, 145.0, 64.0, _raw_terrain_height(-160.0, 145.0))
+	height = _blend_flat_site(height, x, z, 80.0, 155.0, 24.0, _raw_terrain_height(80.0, 155.0))
 	height = _blend_flat_site(height, x, z, 136.0, 30.0, 9.0, _raw_terrain_height(136.0, 30.0))
 	height = _blend_flat_site(height, x, z, -138.0, 20.0, 9.0, _raw_terrain_height(-138.0, 20.0))
 	height = _blend_flat_site(height, x, z, 92.0, 112.0, 10.0, _raw_terrain_height(92.0, 112.0))
@@ -1381,8 +1383,9 @@ func _create_major_sci_fi_complex() -> void:
 	var hangar_y := _terrain_height(30.0, -30.0)
 	# Main imported sci-fi hangar. Its separate double-door and gate assets
 	# create a clear, recognisable entrance without relying on primitive boxes.
-	var main_hangar := _place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-large-a.glb", Vector3(30.0, hangar_y, -30.0), 58.0, deg_to_rad(180.0), false)
+	var main_hangar := _place_imported_environment_model("res://assets/environment/tevy/sci-fi-hangar-bay.glb", Vector3(30.0, hangar_y, -30.0), 52.0, deg_to_rad(180.0), false)
 	if main_hangar != null:
+		_open_hangar_blast_door(main_hangar)
 		_create_hangar_collision_shell(hangar_y)
 	var outer_gate_y := _terrain_height(30.0, -86.0)
 	_place_imported_environment_model("res://assets/environment/space/sci-fi-gate-complex.glb", Vector3(30.0, outer_gate_y, -86.0), 18.0, deg_to_rad(180.0), false)
@@ -1396,6 +1399,8 @@ func _create_major_sci_fi_complex() -> void:
 	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-b.glb", Vector3(145.0, _terrain_height(145.0, -110.0), -110.0), 34.0, deg_to_rad(-90.0), false)
 	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-small-a.glb", Vector3(-190.0, _terrain_height(-190.0, 0.0), 0.0), 22.0, deg_to_rad(20.0), false)
 	_place_imported_environment_model("res://assets/environment/space/sci-fi-hangar-round-glass.glb", Vector3(165.0, _terrain_height(165.0, 75.0), 75.0), 34.0, deg_to_rad(18.0), false)
+	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-launch-tower.glb", Vector3(-160.0, _terrain_height(-160.0, 145.0), 145.0), 58.0, deg_to_rad(24.0), true)
+	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-reactor-room.glb", Vector3(80.0, _terrain_height(80.0, 155.0), 155.0), 24.0, deg_to_rad(-12.0), true)
 	# Imported city towers replace the old box-built skyline.
 	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-a.glb", Vector3(-165.0, _terrain_height(-165.0, -170.0), -170.0), 31.0, deg_to_rad(12.0), true)
 	_place_imported_environment_model("res://assets/environment/city-commercial/city-skyscraper-b.glb", Vector3(-118.0, _terrain_height(-118.0, -170.0), -170.0), 34.0, deg_to_rad(-8.0), true)
@@ -1418,7 +1423,7 @@ func _create_imported_environment_assets() -> void:
 	if cargo != null:
 		flying_asset_nodes.append(cargo)
 		flying_asset_origins.append(cargo.position)
-	var fighter := _place_imported_environment_model("res://assets/environment/quaternius/sci-fi-scout-ship-b.glb", Vector3(145.0, 42.0, -52.0), 12.0, deg_to_rad(155.0), false)
+	var fighter := _place_imported_environment_model("res://assets/environment/tevy/sci-fi-interceptor.glb", Vector3(145.0, 42.0, -52.0), 12.0, deg_to_rad(155.0), false)
 	if fighter != null:
 		flying_asset_nodes.append(fighter)
 		flying_asset_origins.append(fighter.position)
@@ -1441,15 +1446,29 @@ func _collect_helicopter_rotors(node: Node3D) -> void:
 
 
 # Imported scene assets are aligned by mesh bounds and placed on pre-flattened terrain pads.
+func _collect_helicopter_rotors(node: Node3D) -> void:
+	for child in node.get_children():
+		if child is Node3D:
+			var rotor_node := child as Node3D
+			var node_name := rotor_node.name.to_lower()
+			if node_name.contains("main_rotor"):
+				helicopter_main_rotors.append(rotor_node)
+			elif node_name.contains("tail_rotor"):
+				helicopter_tail_rotors.append(rotor_node)
+			_collect_helicopter_rotors(rotor_node)
+
+
 func _create_helicopter_landing_pads() -> void:
 	var pad_a_y := _terrain_height(105.0, 50.0)
 	var pad_b_y := _terrain_height(-90.0, 145.0)
-	# Imported Kenney space-platform geometry forms two raised landing pads.
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-platform-large.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
-	_place_imported_environment_model("res://assets/environment/space/sci-fi-platform-large.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
-	# Textured CC0 helicopter mesh, scaled to a full-size airframe.
-	_place_imported_environment_model("res://assets/environment/mint/helicopter-medium-utility.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 12.0, deg_to_rad(90.0), false)
-	_place_imported_environment_model("res://assets/environment/mint/helicopter-medium-utility.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 12.0, deg_to_rad(215.0), false)
+	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-landing-pad.glb", Vector3(105.0, pad_a_y, 50.0), 34.0, 0.0, false)
+	_place_imported_environment_model("res://assets/environment/tevy/sci-fi-landing-pad.glb", Vector3(-90.0, pad_b_y, 145.0), 34.0, deg_to_rad(35.0), false)
+	var helicopter_a := _place_imported_environment_model("res://assets/environment/tevy/light-helicopter.glb", Vector3(105.0, pad_a_y + 1.5, 50.0), 11.0, deg_to_rad(90.0), false)
+	var helicopter_b := _place_imported_environment_model("res://assets/environment/tevy/light-helicopter.glb", Vector3(-90.0, pad_b_y + 1.5, 145.0), 11.0, deg_to_rad(215.0), false)
+	if helicopter_a != null:
+		_collect_helicopter_rotors(helicopter_a)
+	if helicopter_b != null:
+		_collect_helicopter_rotors(helicopter_b)
 	var pad_centers: Array[Vector3] = [
 		Vector3(105.0, pad_a_y, 50.0),
 		Vector3(-90.0, pad_b_y, 145.0)
