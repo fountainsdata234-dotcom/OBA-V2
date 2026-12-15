@@ -19,6 +19,11 @@ const LIGHT_X_OFFSETS: Array[float] = [-5.5, 5.5]
 const TOWER_BELT_LEVELS: Array[float] = [0.24, 0.52, 0.80]
 
 var rng := RandomNumberGenerator.new()
+var patrol_drones: Array[Node3D] = []
+var patrol_centers: Array[Vector3] = []
+var patrol_phases: Array[float] = []
+var patrol_rotors: Array[Array] = []
+var drone_clock := 0.0
 
 func _ready() -> void:
 	rng.seed = 240517
@@ -28,9 +33,29 @@ func _ready() -> void:
 	_create_landmarks()
 	_create_explorable_building(Vector3(30.0, 0.0, -30.0))
 	_scatter_world_details()
+	_create_patrol_drones()
 	_spawn_player()
 	_spawn_hud()
 	print("OBA V2 — open-world frontier loaded.")
+
+
+
+func _process(delta: float) -> void:
+	drone_clock += delta
+	for i in range(patrol_drones.size()):
+		var drone: Node3D = patrol_drones[i]
+		var center: Vector3 = patrol_centers[i]
+		var phase: float = patrol_phases[i]
+		var angle: float = drone_clock * 0.22 + phase
+		drone.position = Vector3(
+			center.x + cos(angle) * 18.0,
+			center.y + sin(drone_clock * 1.4 + phase) * 1.1,
+			center.z + sin(angle) * 18.0
+		)
+		drone.rotation.y = -angle
+		for rotor in patrol_rotors[i]:
+			var rotor_node := rotor as Node3D
+			rotor_node.rotation.y += delta * 24.0
 
 func _setup_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -295,6 +320,46 @@ func _create_explorable_building(origin: Vector3) -> void:
 
 	_add_emissive_panel(center + Vector3(0, 7.0, -depth * 0.5 - 0.31), Vector3(5.0, 0.18, 0.08), WARM_LIGHT, Color(0.55, 0.12, 0.025))
 
+	# Exterior structural ribs, layered roof parapet and a proper entrance canopy.
+	for side in SIDE_OFFSETS:
+		_add_box(center + Vector3(side * 8.55, 4.05, -7.28), Vector3(0.42, 8.1, 0.72), METAL, true)
+		_add_box(center + Vector3(side * 8.55, 4.05, 7.28), Vector3(0.42, 8.1, 0.72), METAL, true)
+		_add_box(center + Vector3(side * 9.05, 4.1, 0.0), Vector3(0.72, 8.2, 0.72), METAL, true)
+		_add_box(center + Vector3(side * 9.35, 8.25, 0.0), Vector3(0.92, 0.22, 14.8), CYAN, false)
+	_add_box(center + Vector3(0, 8.48, 0), Vector3(19.2, 0.34, 15.2), METAL, true)
+	_add_box(center + Vector3(0, 8.72, -7.35), Vector3(19.2, 0.18, 0.38), CYAN, false)
+	_add_box(center + Vector3(0, 8.72, 7.35), Vector3(19.2, 0.18, 0.38), CYAN, false)
+
+	# Deep entrance canopy with illuminated underside and a readable threshold.
+	_add_box(center + Vector3(0, 5.35, -8.15), Vector3(7.4, 0.42, 2.4), DARK_METAL, true)
+	_add_emissive_panel(center + Vector3(0, 5.11, -8.18), Vector3(5.8, 0.08, 1.55), CYAN, Color(0.02, 0.34, 0.62))
+	_add_box(center + Vector3(0, 0.52, -7.9), Vector3(5.2, 0.18, 1.1), METAL, true)
+
+	# Proper framed front glazing: mullions, lintels and sills add depth.
+	for window_x in WINDOW_X_OFFSETS:
+		_add_box(center + Vector3(window_x - 1.0, 4.9, -7.34), Vector3(0.12, 2.35, 0.18), METAL, false)
+		_add_box(center + Vector3(window_x + 1.0, 4.9, -7.34), Vector3(0.12, 2.35, 0.18), METAL, false)
+		_add_box(center + Vector3(window_x, 6.08, -7.34), Vector3(2.12, 0.14, 0.18), METAL, false)
+		_add_box(center + Vector3(window_x, 3.72, -7.34), Vector3(2.12, 0.14, 0.18), METAL, false)
+		_add_box(center + Vector3(window_x, 4.9, -7.37), Vector3(0.08, 2.0, 0.12), METAL, false)
+
+	# Roof equipment, ventilation housings and a compact communications mast.
+	for vent_x in [-5.8, 5.8]:
+		_add_box(center + Vector3(vent_x, 8.98, 2.8), Vector3(2.6, 0.72, 2.0), DARK_METAL, true)
+		for vent_slot in range(4):
+			_add_box(center + Vector3(vent_x, 9.12 + float(vent_slot) * 0.13, 1.82), Vector3(2.15, 0.045, 0.08), METAL, false)
+	var mast := MeshInstance3D.new()
+	var mast_mesh := CylinderMesh.new()
+	mast_mesh.top_radius = 0.035
+	mast_mesh.bottom_radius = 0.07
+	mast_mesh.height = 3.0
+	mast.mesh = mast_mesh
+	mast.position = center + Vector3(0, 10.2, 4.8)
+	mast.material_override = _material(CYAN, 0.3, 0.5)
+	add_child(mast)
+	_add_emissive_panel(center + Vector3(0, 11.55, 4.8), Vector3(0.32, 0.16, 0.32), WARM_LIGHT, Color(0.6, 0.12, 0.02))
+
+
 
 func _add_emissive_panel(pos: Vector3, dimensions: Vector3, color: Color, glow: Color) -> void:
 	var holder := _add_box(pos, dimensions, color, false)
@@ -514,6 +579,76 @@ func _create_sci_fi_beacon(origin: Vector3) -> void:
 	beacon.add_child(beacon_collision)
 	add_child(beacon)
 	_add_box(origin + Vector3(0, 2.5, 0), Vector3(0.55, 0.16, 0.55), CYAN, true)
+
+
+
+func _create_patrol_drones() -> void:
+	_create_patrol_drone(Vector3(-48.0, 18.0, -72.0), 0.3)
+	_create_patrol_drone(Vector3(58.0, 23.0, 54.0), 2.4)
+
+
+func _create_patrol_drone(center: Vector3, phase: float) -> void:
+	var drone := Node3D.new()
+	drone.name = "PatrolDrone"
+	add_child(drone)
+	var body := MeshInstance3D.new()
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 0.62
+	body_mesh.height = 0.52
+	body.mesh = body_mesh
+	body.material_override = _material(DARK_METAL, 0.34, 0.72)
+	drone.add_child(body)
+
+	var sensor := MeshInstance3D.new()
+	var sensor_mesh := SphereMesh.new()
+	sensor_mesh.radius = 0.22
+	sensor_mesh.height = 0.22
+	sensor.mesh = sensor_mesh
+	sensor.position = Vector3(0, -0.08, -0.48)
+	var sensor_material := _material(CYAN, 0.22, 0.35)
+	sensor_material.emission_enabled = true
+	sensor_material.emission = Color(0.02, 0.45, 0.8)
+	sensor.material_override = sensor_material
+	drone.add_child(sensor)
+
+	var rotors: Array = []
+	for x_side in SIDE_OFFSETS:
+		for z_side in SIDE_OFFSETS:
+			var arm := MeshInstance3D.new()
+			var arm_mesh := BoxMesh.new()
+			arm_mesh.size = Vector3(1.25, 0.12, 0.16)
+			arm.mesh = arm_mesh
+			arm.position = Vector3(x_side * 0.62, 0.0, z_side * 0.62)
+			arm.rotation.y = atan2(z_side, x_side)
+			arm.material_override = _material(METAL, 0.42, 0.6)
+			drone.add_child(arm)
+
+			var rotor := Node3D.new()
+			rotor.position = Vector3(x_side * 1.08, 0.08, z_side * 1.08)
+			drone.add_child(rotor)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.12
+			hub_mesh.bottom_radius = 0.12
+			hub_mesh.height = 0.16
+			hub.mesh = hub_mesh
+			hub.material_override = _material(CYAN, 0.28, 0.55)
+			rotor.add_child(hub)
+			for blade_angle in [0.0, PI * 0.5]:
+				var blade := MeshInstance3D.new()
+				var blade_mesh := BoxMesh.new()
+				blade_mesh.size = Vector3(0.9, 0.035, 0.12)
+				blade.mesh = blade_mesh
+				blade.rotation.y = blade_angle
+				blade.position.y = 0.1
+				blade.material_override = _material(METAL, 0.35, 0.65)
+				rotor.add_child(blade)
+			rotors.append(rotor)
+
+	patrol_drones.append(drone)
+	patrol_centers.append(center)
+	patrol_phases.append(phase)
+	patrol_rotors.append(rotors)
 
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
