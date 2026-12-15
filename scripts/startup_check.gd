@@ -67,22 +67,21 @@ func _terrain_height(x: float, z: float) -> float:
 	var height := _raw_terrain_height(x, z)
 	# Level engineered construction pads into the terrain instead of balancing
 	# structures on a single sampled point. Smooth edges preserve natural slopes.
-	var sites: Array[Vector3] = [
-		Vector3(30.0, _raw_terrain_height(30.0, -30.0), -30.0),
-		Vector3(-48.0, _raw_terrain_height(-48.0, -72.0), -72.0),
-		Vector3(58.0, _raw_terrain_height(58.0, 54.0), 54.0)
-	]
-	var radii := [19.0, 25.0, 25.0]
-	for i in range(sites.size()):
-		var site := sites[i]
-		var distance := Vector2(x - site.x, z - site.z).length()
-		if distance >= radii[i]:
-			continue
-		var inner_radius: float = radii[i] * 0.72
-		var t: float = clampf((distance - inner_radius) / (radii[i] - inner_radius), 0.0, 1.0)
-		var blend: float = t * t * (3.0 - 2.0 * t)
-		height = lerpf(site.y, height, blend)
+	height = _blend_flat_site(height, x, z, 30.0, -30.0, 19.0, _raw_terrain_height(30.0, -30.0))
+	height = _blend_flat_site(height, x, z, -48.0, -72.0, 25.0, _raw_terrain_height(-48.0, -72.0))
+	height = _blend_flat_site(height, x, z, 58.0, 54.0, 25.0, _raw_terrain_height(58.0, 54.0))
+	height = _blend_flat_site(height, x, z, -145.0, -142.0, 58.0, _raw_terrain_height(-145.0, -142.0))
+	height = _blend_flat_site(height, x, z, 112.0, -132.0, 39.0, _raw_terrain_height(112.0, -132.0))
 	return height
+
+func _blend_flat_site(height: float, x: float, z: float, center_x: float, center_z: float, radius: float, target_y: float) -> float:
+	var distance := Vector2(x - center_x, z - center_z).length()
+	if distance >= radius:
+		return height
+	var inner_radius := radius * 0.72
+	var t: float = clampf((distance - inner_radius) / (radius - inner_radius), 0.0, 1.0)
+	var blend: float = t * t * (3.0 - 2.0 * t)
+	return lerpf(target_y, height, blend)
 
 func _terrain_color(height: float, x: float, z: float) -> Color:
 	var variation := sin(x * 0.11 + z * 0.07) * 0.035 + cos(z * 0.13 - x * 0.04) * 0.025
@@ -245,7 +244,7 @@ func _create_explorable_building(origin: Vector3) -> void:
 	# Front wall is split around a wide, unobstructed doorway.
 	_add_box(center + Vector3(-5.4, wall_y, -depth * 0.5), Vector3(7.2, wall_height, 0.5), DARK_METAL, true)
 	_add_box(center + Vector3(5.4, wall_y, -depth * 0.5), Vector3(7.2, wall_height, 0.5), DARK_METAL, true)
-	_add_box(center + Vector3(0, ground_y + 7.0, -depth * 0.5), Vector3(3.6, 2.0, 0.5), DARK_METAL, true)
+	_add_box(center + Vector3(0, 7.0, -depth * 0.5), Vector3(3.6, 2.0, 0.5), DARK_METAL, true)
 
 	# Rear and side walls enclose the interior while retaining a clear entrance.
 	_add_box(center + Vector3(0, wall_y, depth * 0.5), Vector3(width, wall_height, 0.5), DARK_METAL, true)
@@ -302,6 +301,10 @@ func _create_outpost(origin: Vector3) -> void:
 	_add_box(Vector3(origin.x, base_y + 1.5, origin.z + 8.0), Vector3(10, 3, 5), METAL, true)
 
 func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
+	var base_y := _terrain_height(origin.x, origin.z)
+	var pyramid_body := StaticBody3D.new()
+	pyramid_body.name = "PyramidLandmark"
+	pyramid_body.position = Vector3(origin.x, base_y + height * 0.5, origin.z)
 	var pyramid := MeshInstance3D.new()
 	var pyramid_mesh := CylinderMesh.new()
 	pyramid_mesh.top_radius = 0.12
@@ -309,12 +312,18 @@ func _create_pyramid(origin: Vector3, width: float, height: float) -> void:
 	pyramid_mesh.height = height
 	pyramid_mesh.radial_segments = 4
 	pyramid.mesh = pyramid_mesh
-	pyramid.position = origin + Vector3(0, height * 0.5 + _terrain_height(origin.x, origin.z), 0)
 	pyramid.rotation.y = deg_to_rad(45.0)
 	pyramid.material_override = _material(Color(0.38, 0.34, 0.25), 0.88, 0.16)
-	add_child(pyramid)
-	_add_box(origin + Vector3(0, 0.25, 0), Vector3(width + 5.0, 0.5, width + 5.0), DARK_METAL, true)
-	_add_box(origin + Vector3(0, 2.0, -width * 0.5), Vector3(7.0, 4.0, 0.35), CYAN, false)
+	pyramid_body.add_child(pyramid)
+	var pyramid_collision := CollisionShape3D.new()
+	var pyramid_shape := CylinderShape3D.new()
+	pyramid_shape.radius = width * 0.68
+	pyramid_shape.height = height
+	pyramid_collision.shape = pyramid_shape
+	pyramid_body.add_child(pyramid_collision)
+	add_child(pyramid_body)
+	_add_box(Vector3(origin.x, base_y + 0.25, origin.z), Vector3(width + 5.0, 0.5, width + 5.0), DARK_METAL, true)
+	_add_box(Vector3(origin.x, base_y + 2.0, origin.z - width * 0.5), Vector3(7.0, 4.0, 0.35), CYAN, true)
 
 func _create_city_silhouette(origin: Vector3) -> void:
 	for i in range(11):
@@ -416,7 +425,7 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	add_child(player)
-	player.position = Vector3(0, _terrain_height(0.0, 12.0) + 1.2, 12)
+	player.position = Vector3(0, _terrain_height(0.0, 12.0) + 0.12, 12)
 
 func _spawn_hud() -> void:
 	# The touch overlay belongs only on Android. On desktop it would cover the
