@@ -29,8 +29,6 @@ const VISOR := Color(0.015, 0.10, 0.15)
 
 func _ready() -> void:
 	_add_input_actions()
-	# Keep Godot's default CharacterBody floor settings, as in the last
-	# known-good movement controller.
 	_build_character()
 	_build_camera()
 
@@ -62,27 +60,23 @@ func _build_character() -> void:
 	visual.name = "TacticalSoldier"
 	add_child(visual)
 
-	# Compact torso and armored chest rig.
 	_add_capsule(visual, 0.245, 0.72, Vector3(0, 1.18, 0), ARMOR_LIGHT)
 	_add_box(visual, Vector3(0.43, 0.48, 0.16), Vector3(0, 1.24, -0.205), ARMOR)
 	_add_box(visual, Vector3(0.34, 0.13, 0.18), Vector3(0, 1.49, -0.22), TEAL)
 	_add_box(visual, Vector3(0.12, 0.26, 0.08), Vector3(0, 1.17, -0.30), ORANGE)
 	_add_box(visual, Vector3(0.48, 0.12, 0.23), Vector3(0, 0.78, 0), ARMOR)
 
-	# Neck, head, helmet and dark face shield.
 	_add_cylinder(visual, 0.105, 0.16, Vector3(0, 1.60, 0), ARMOR)
 	_add_sphere(visual, Vector3(0.145, 0.18, 0.14), Vector3(0, 1.78, 0), ARMOR_LIGHT)
 	_add_sphere(visual, Vector3(0.17, 0.12, 0.17), Vector3(0, 1.88, 0.015), ARMOR)
 	_add_box(visual, Vector3(0.22, 0.075, 0.045), Vector3(0, 1.79, -0.137), VISOR)
 	_add_box(visual, Vector3(0.28, 0.055, 0.08), Vector3(0, 1.70, -0.10), TEAL)
 
-	# Compact backpack and side equipment.
 	_add_box(visual, Vector3(0.34, 0.48, 0.20), Vector3(0, 1.22, 0.20), ARMOR)
 	_add_box(visual, Vector3(0.38, 0.10, 0.23), Vector3(0, 1.43, 0.20), ARMOR_LIGHT)
 	_add_box(visual, Vector3(0.10, 0.28, 0.12), Vector3(-0.25, 1.16, 0), ORANGE)
 	_add_box(visual, Vector3(0.10, 0.28, 0.12), Vector3(0.25, 1.16, 0), TEAL)
 
-	# Articulated shoulder, arm and leg pivots for a basic locomotion cycle.
 	left_arm_pivot = _make_pivot(visual, Vector3(-0.31, 1.48, 0))
 	right_arm_pivot = _make_pivot(visual, Vector3(0.31, 1.48, 0))
 	_add_sphere(left_arm_pivot, Vector3(0.16, 0.16, 0.16), Vector3.ZERO, ARMOR_LIGHT)
@@ -163,26 +157,31 @@ func request_jump() -> void:
 	jump_requested = true
 
 func add_look_delta(delta: Vector2) -> void:
-	look_yaw -= delta.x * touch_sensitivity
-	look_pitch = clamp(look_pitch - delta.y * touch_sensitivity, -0.62, 0.22)
+	_apply_look_delta(delta, touch_sensitivity)
+
+func _apply_look_delta(delta: Vector2, sensitivity: float) -> void:
+	look_yaw = wrapf(look_yaw - delta.x * sensitivity, -TAU, TAU)
+	look_pitch = clampf(look_pitch - delta.y * sensitivity, -0.72, 0.32)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		look_yaw -= event.relative.x * mouse_sensitivity
-		look_pitch = clamp(look_pitch - event.relative.y * mouse_sensitivity, -0.62, 0.22)
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			camera.position.z = min(camera.position.z + 0.35, 7.0)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			camera.position.z = max(camera.position.z - 0.35, 3.0)
-	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
+		_apply_look_delta(event.relative, mouse_sensitivity)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		# Toggle mouse capture so the player can freely look around without
+		# needing to hold the right mouse button continuously.
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera.position.z = maxf(camera.position.z - 0.35, 3.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera.position.z = minf(camera.position.z + 0.35, 7.0)
+	elif event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
-	# Preserve the original, known-good camera-relative movement calculation.
-	# Physical-key polling keeps desktop WASD reliable even if InputMap changes.
 	var physical_keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
@@ -212,10 +211,8 @@ func _physics_process(delta: float) -> void:
 	if (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
 		velocity.y = jump_velocity
 	jump_requested = false
-
 	move_and_slide()
 
-	# Apply camera look after movement, matching the controller version that worked.
 	camera_pivot.rotation.y = look_yaw
 	camera_pivot.rotation.x = look_pitch
 
