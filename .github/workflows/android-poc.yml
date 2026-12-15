@@ -140,6 +140,14 @@ jobs:
           curl --fail --location --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o assets/environment/tevy/light-helicopter.glb
           curl --fail --location --retry 3 "https://tevy.dev/models/scifi-fighter/v1/lod1.glb" -o assets/environment/tevy/sci-fi-interceptor.glb
           curl --fail --location --retry 3 "https://tevy.dev/models/scifi-reactor-room/v2/lod1.glb" -o assets/environment/tevy/sci-fi-reactor-room.glb
+          # These GLBs resolve their image URI relative to the Models directory.
+          # Mirror each atlas into that exact relative path so Godot can load the
+          # materials instead of silently importing untextured/incomplete buildings.
+          mkdir -p assets/environment/{space/Models/Textures,space-station/Models/Textures,city-industrial/Models/Textures,city-commercial/Models/Textures}
+          cp assets/environment/space/Textures/colormap.png assets/environment/space/Models/Textures/colormap.png
+          cp assets/environment/space-station/Textures/colormap.png assets/environment/space-station/Models/Textures/colormap.png
+          cp assets/environment/city-industrial/Textures/colormap.png assets/environment/city-industrial/Models/Textures/colormap.png
+          cp assets/environment/city-commercial/Textures/colormap.png assets/environment/city-commercial/Models/Textures/colormap.png
           test "$(find assets/environment -name '*.glb' | wc -l)" -eq 30
           test -s assets/environment/space/Textures/colormap.png
           test -s assets/environment/space-station/Textures/colormap.png
