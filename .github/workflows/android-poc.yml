@@ -127,10 +127,7 @@ jobs:
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-b.glb" -o assets/environment/city-commercial/city-skyscraper-b.glb
           curl --fail --location --retry 3 "$BASE/buildings/k-city-commercial-building-skyscraper-c.glb" -o assets/environment/city-commercial/city-skyscraper-c.glb
           curl --fail --location --retry 3 "$KENNEY_BASE/city-commercial/Textures/colormap.png" -o assets/environment/city-commercial/Textures/colormap.png
-          # Quaternius ships and drones, plus a standalone CC0 helicopter GLB.
-          curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship.glb" -o assets/environment/quaternius/sci-fi-scout-ship.glb
-          curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship2.glb" -o assets/environment/quaternius/sci-fi-scout-ship-b.glb
-          curl --fail --location --retry 3 "$BASE/sci-fi/q-scifi-ess-enemy-eyedrone.glb" -o assets/environment/quaternius/sci-fi-eye-drone.glb
+          # Quaternius ships and drones.
           curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship.glb" -o assets/environment/quaternius/sci-fi-scout-ship.glb
           curl --fail --location --retry 3 "$BASE/vehicles/q-ships-spaceship2.glb" -o assets/environment/quaternius/sci-fi-scout-ship-b.glb
           curl --fail --location --retry 3 "$BASE/sci-fi/q-scifi-ess-enemy-eyedrone.glb" -o assets/environment/quaternius/sci-fi-eye-drone.glb
@@ -166,7 +163,7 @@ jobs:
                   raise SystemExit(f"Not a GLB file: {path}")
               json_length = struct.unpack_from("<I", data, 12)[0]
               document = json.loads(data[20:20 + json_length].decode("utf-8").rstrip("\\x00 "))
-              required = set(document.get("extensionsRequired", []))
+              required = set(document.get("extensionsRequired", [])) | set(document.get("extensionsUsed", []))
               remaining = required & unsupported
               if remaining:
                   raise SystemExit(f"{path} still requires unsupported extensions: {sorted(remaining)}")
